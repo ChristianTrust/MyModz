@@ -1,0 +1,30 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+
+# Files from Forge MDK
+forge*changelog.txt
+
+# Third-party Vault Hunters jar used only to compile. Fetch it with
+# scripts/download-vault-dep.sh; never commit it.
+libs/*.jar
+libs/.the_vault.download.*

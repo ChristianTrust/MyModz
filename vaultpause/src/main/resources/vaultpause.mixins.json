@@ -1,0 +1,36 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.christian.vaultpause.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "VirtualWorldMixin",
+    "VaultMixin",
+    "ServerPlayerMixin",
+    "ServerGamePacketListenerImplMixin",
+    "ServerboundAbilityKeyMessageMixin",
+    "AbilityQuickselectMessageMixin",
+    "ServerboundAbilitySelectMessageMixin",
+    "ServerboundPotionDrinkMessageMixin",
+    "MultiJumpMessageMixin",
+    "ServerboundAirJumpMessageMixin",
+    "DownedPlayerManagerMixin",
+    "ServerboundReviveAttemptMessageMixin",
+    "HarmonicLockHazardMixin",
+    "TimedSinkHazardMixin",
+    "ChallengeManagerMixin",
+    "PlayerDamageHelperMixin",
+    "PlayerPotionEffectHelperMixin",
+    "PlayerActiveFlagsMixin",
+    "WellFedMixin",
+    "TickingPylonBuffMixin",
+    "AttributePylonBuffMixin",
+    "DamagePylonBuffMixin",
+    "PylonBuffAccessor",
+    "TimedTaskMixin",
+    "GodAltarTaskAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
