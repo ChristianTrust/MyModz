@@ -28,9 +28,14 @@
     "DamagePylonBuffMixin",
     "PylonBuffAccessor",
     "TimedTaskMixin",
-    "GodAltarTaskAccessor"
+    "GodAltarTaskAccessor",
+    "VaultStorageChestContainerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "client": [
+    "AbstractElementContainerScreenInvoker",
+    "VaultStorageChestScreenMixin"
+  ]
 }

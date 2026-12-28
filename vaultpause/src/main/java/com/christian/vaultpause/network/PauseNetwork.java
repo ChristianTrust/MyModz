@@ -1,6 +1,7 @@
 package com.christian.vaultpause.network;
 
 import com.christian.vaultpause.VaultPauseMod;
+import com.christian.vaultpause.storage.ServerboundStorageChestActionPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -23,5 +24,9 @@ public final class PauseNetwork {
                 ServerboundMenuStatePacket::encode,
                 ServerboundMenuStatePacket::decode,
                 ServerboundMenuStatePacket::handle);
+        CHANNEL.registerMessage(1, ServerboundStorageChestActionPacket.class,
+                ServerboundStorageChestActionPacket::encode,
+                ServerboundStorageChestActionPacket::decode,
+                ServerboundStorageChestActionPacket::handle);
     }
 }

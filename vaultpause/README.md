@@ -1,16 +1,38 @@
-# Vault Menu Pause
+# Christian's Vault Tweaks
 
-A Forge mod that pauses a vault on a multiplayer server the same way a single-player world pauses when you open the game menu: when **every online runner in a vault has the game menu open**, that vault pauses. When any of those runners closes the menu, the vault resumes.
+A Forge mod (mod ID `vaultpause`) adding multiplayer quality-of-life tweaks for Vault Hunters Third Edition Remastered 4.0.4.
 
 **Target:** Vault Hunters Third Edition Remastered 4.0.4 (Minecraft 1.18.2, Forge 40.3.11, Java 17).
 
-## What it does
+## Features
+
+### Vault Menu Pause
+
+Pauses a vault on a multiplayer server the same way a single-player world pauses when you open the game menu: when **every online runner in a vault has the game menu open**, that vault pauses. When any of those runners closes the menu, the vault resumes.
 
 - Pauses a vault only when every online runner of that vault has the game menu open. Other vaults and the rest of the world keep running.
 - While a vault is paused, its timer, the vault world, mobs, and runner timers (ability cooldowns, mana, potion effects, downed-player bleed-out, and other vault timers) stop.
 - Movement, item use, abilities, and revive attempts from players in a paused vault are ignored until it resumes.
 - A vault is not paused while a runner is dead or dying, so deaths are still processed normally.
 - A runner who doesn't have this mod installed blocks the pause for their vault.
+
+### General Vault Storage Chest Sorting & Insert
+
+Adds server-side **Sort** and **Insert** to the seven general Vault Storage Chests: **Hardened, Wooden, Flesh, Living, Treasure, Enigma, and Greed** (leaving Gilded and Ornate's existing gear/jewel sorting and Deposit All untouched).
+
+- **Sort button:** Styled like the Gilded/Ornate sort button and placed in the top bar without overlapping the Slot Filter button or Enigma's Pipes toggle. Merges matching stacks (same item, NBT, and capabilities) up to each chest's oversized slot limit, orders items by item ID, name, and larger stacks first, and verifies exact item conservation before committing. Active slot filters stay in place (filtered slots may be topped up from unfiltered slots without moving or clearing filters).
+- **Insert button:** Placed above the player inventory label (same position and style as Gilded/Ornate's Deposit All). Moves items from the player's main inventory (excluding the hotbar) into the chest while respecting oversized slot limits and slot filters. Hold **Shift** for filtered insert (moves only items matching something already in the chest or named by an active slot filter, including empty filtered slots). Never triggers Flesh chest overflow eating, and stays disabled inside vaults.
+- **Optional Quark keybinds:** When Quark is installed, Quark's `sort_container` and `transfer_insert` (including Shift-modified filtered insert, modifiers, and mouse bindings) trigger these server-side actions on general storage chests without letting Quark's own sorter/transfer run. Works cleanly with or without Quark installed.
+
+## Configuration
+
+Server-authoritative config at `<world>/serverconfig/vaultpause-server.toml` (automatically synced by Forge to connecting clients so buttons hide when disabled):
+
+```toml
+[storage_chests]
+    enableGeneralChestSort = true
+    enableGeneralChestInsert = true
+```
 
 ## Installation
 
