@@ -25,7 +25,7 @@ import java.util.Locale;
  *
  * <ul>
  *   <li>Merges matching stacks (same item, NBT, and capabilities via ItemHandlerHelper.canItemStacksStack)
- *       up to the chest's oversized per-slot limit (getMaxCountInSlot). Unstackable items are not merged.</li>
+ *       up to the chest's oversized per-slot limit (getMaxCountInSlot), including identical unstackables (matching Vault's own insert and sort).</li>
  *   <li>Slots with an active slot filter stay in place and their filters are never moved or cleared.
  *       Filtered slots may be topped up with matching items pulled from unfiltered slots.</li>
  *   <li>Orders unfiltered items by registry id (namespace, path), then display name, then larger stack first,

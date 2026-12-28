@@ -1,4 +1,4 @@
-name: Vault Menu Pause
+name: Christian's Vault Tweaks
 
 on:
   pull_request:
@@ -105,8 +105,8 @@ jobs:
           gh release create "$TAG" "$JAR" dist/vaultpause.jar \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Vault Menu Pause ${VERSION}" \
-            --notes "Vault Menu Pause ${VERSION} for Vault Hunters Third Edition Remastered 4.0.4 (Minecraft 1.18.2, Forge).
+            --title "Christian's Vault Tweaks ${VERSION}" \
+            --notes "Christian's Vault Tweaks ${VERSION} for Vault Hunters Third Edition Remastered 4.0.4 (Minecraft 1.18.2, Forge).
 
           Install \`vaultpause-${VERSION}.jar\` (or \`vaultpause.jar\`, the same file) in the mods folder on the server and on every player's client.
 

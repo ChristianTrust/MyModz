@@ -20,9 +20,20 @@ Pauses a vault on a multiplayer server the same way a single-player world pauses
 
 Adds server-side **Sort** and **Insert** to the seven general Vault Storage Chests: **Hardened, Wooden, Flesh, Living, Treasure, Enigma, and Greed** (leaving Gilded and Ornate's existing gear/jewel sorting and Deposit All untouched).
 
-- **Sort button:** Styled like the Gilded/Ornate sort button and placed in the top bar without overlapping the Slot Filter button or Enigma's Pipes toggle. Merges matching stacks (same item, NBT, and capabilities) up to each chest's oversized slot limit, orders items by item ID, name, and larger stacks first, and verifies exact item conservation before committing. Active slot filters stay in place (filtered slots may be topped up from unfiltered slots without moving or clearing filters).
-- **Insert button:** Placed above the player inventory label (same position and style as Gilded/Ornate's Deposit All). Moves items from the player's main inventory (excluding the hotbar) into the chest while respecting oversized slot limits and slot filters. Hold **Shift** for filtered insert (moves only items matching something already in the chest or named by an active slot filter, including empty filtered slots). Never triggers Flesh chest overflow eating, and stays disabled inside vaults.
+- **Sort button:** Styled like the Gilded/Ornate sort button and placed in the top bar without overlapping the Slot Filter button or Enigma's Pipes toggle. Merges matching stacks (same item, NBT, and capabilities, including identical unstackables) up to each chest's oversized slot limit, orders items by item ID, name, and larger stacks first, and verifies exact item conservation before committing. Active slot filters stay in place (filtered slots may be topped up from unfiltered slots without moving or clearing filters).
+- **Insert button:** Placed above the player inventory label (same position and style as Gilded/Ornate's Deposit All). Moves items from the player's main inventory (excluding the hotbar) into the chest, topping up existing matching stacks first, then filling empty slots filtered for that item, and only then using unfiltered empty slots. Hold **Shift** for filtered insert (moves only items matching something already in the chest or named by an active slot filter, including empty filtered slots). Never triggers Flesh chest overflow eating, and stays disabled inside vaults.
 - **Optional Quark keybinds:** When Quark is installed, Quark's `sort_container` and `transfer_insert` (including Shift-modified filtered insert, modifiers, and mouse bindings) trigger these server-side actions on general storage chests without letting Quark's own sorter/transfer run. Works cleanly with or without Quark installed.
+
+### Vault Term Renames (Client-Side)
+
+Client-side draw-time text replacement for Vault terminology, toggleable in **Vault Options -> Vault -> Text -> Rename Vault Terms** (enabled by default; takes effect immediately without restarting).
+
+- Replaces whole words only while preserving case, possessives, formatting/colors, and indefinite articles (`a`/`an` directly before a replaced word):
+  - `god` / `gods` -> `angel` / `angels`
+  - `idol` / `idols` -> `token` / `tokens`
+  - `altar` / `altars` -> `nexus` / `nexuses`
+- Leaves compound words like `Godaxe` and `Godsword` untouched, leaves known Botania phrases (such as `Runic Altar` and Lexica Botania references) untouched, and skips rewriting inside text input fields (chat, signs, anvils, search bars, Vault options inputs) so typing and cursor positioning stay exact.
+- **Optional JEI search support:** When JEI (10.2.1.1009) is installed, JEI indexes each ingredient's renamed display name alongside its original display name (using the same word rules and Botania denylist) regardless of the toggle state. Both original and renamed terms (including partial words, such as `nexus` or `altar`) match in JEI search without duplicating results, changing JEI sorting/display, or requiring an index rebuild when toggling. Works cleanly with or without JEI installed.
 
 ## Configuration
 
@@ -33,6 +44,8 @@ Server-authoritative config at `<world>/serverconfig/vaultpause-server.toml` (au
     enableGeneralChestSort = true
     enableGeneralChestInsert = true
 ```
+
+Client-side option in **Vault Options -> Vault -> Text -> Rename Vault Terms** (saved in Vault Hunters' client options as `vaultpause:rename_vault_terms`, default `true`).
 
 ## Installation
 

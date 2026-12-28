@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.christian.vaultpause.mixin",
+  "plugin": "com.christian.vaultpause.mixin.VaultPauseMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "VirtualWorldMixin",
@@ -36,6 +37,11 @@
   },
   "client": [
     "AbstractElementContainerScreenInvoker",
-    "VaultStorageChestScreenMixin"
+    "VaultStorageChestScreenMixin",
+    "FontMixin",
+    "EditBoxMixin",
+    "NineSliceTextInputElementMixin",
+    "OptionsWidgetsMixin",
+    "JeiElementPrefixParserMixin"
   ]
 }

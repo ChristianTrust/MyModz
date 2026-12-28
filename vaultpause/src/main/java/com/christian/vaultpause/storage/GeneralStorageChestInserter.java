@@ -5,11 +5,13 @@ import iskallia.vault.block.storage.VaultStorageChestInventory;
 import iskallia.vault.container.VaultStorageChestContainer;
 import iskallia.vault.container.oversized.OverSizedItemStack;
 import iskallia.vault.world.data.ServerVaults;
+import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -21,10 +23,11 @@ import java.util.Set;
  *
  * <ul>
  *   <li>Disabled inside a vault, matching Vault Hunters' MixinInventoryTransferHandler rule.</li>
- *   <li>Moves items from the player's main inventory (excluding the hotbar, slots 9..35) into the chest
- *       through VaultStorageChestInventory#insert so oversized limits and slot filters apply.</li>
- *   <li>VaultStorageChestInventory#insert never triggers Flesh's EATS_WHAT_DOES_NOT_FIT; any remainder
- *       that does not fit is left in the player's inventory.</li>
+ *   <li>Moves items from the player's main inventory (excluding the hotbar, slots 9..35) into the chest,
+ *       preferring existing matching stacks first, then empty slots filtered for that item, and only then
+ *       unfiltered empty slots.</li>
+ *   <li>Never triggers Flesh's EATS_WHAT_DOES_NOT_FIT; any remainder that does not fit stays in the
+ *       player's inventory.</li>
  *   <li>When filtered (Shift), moves only items that match an item already in the chest (same rules as
  *       Quark's smartTransfer) or an item named by an active slot filter (including empty filtered slots).</li>
  * </ul>
@@ -49,7 +52,7 @@ public final class GeneralStorageChestInserter {
         if (filtered) {
             existingStacks = new ArrayList<>();
             for (OverSizedItemStack entry : storage.getOverSizedContents()) {
-                if (entry != null && entry.amount() > 0 && !entry.stack().isEmpty()) {
+                if (!isEmptyEntry(entry)) {
                     existingStacks.add(entry.stack().copy());
                 }
             }
@@ -77,9 +80,7 @@ public final class GeneralStorageChestInserter {
                 continue;
             }
             int beforeCount = stackAt.getCount();
-            // VaultStorageChestInventory#insert respects oversized slot limits and slot filters,
-            // marks storage dirty (tile entity or EnigmaChestData), and never eats overflow.
-            ItemStack remainder = storage.insert(stackAt);
+            ItemStack remainder = insertPreferringFilteredSlots(storage, stackAt);
             if (remainder.getCount() != beforeCount) {
                 playerInv.setItem(i, remainder);
                 movedAny = true;
@@ -93,6 +94,75 @@ public final class GeneralStorageChestInserter {
             ((VaultStorageChestContainerAccessor) menu).vaultpause$playOrganiseSound(SoundEvents.ITEM_PICKUP);
         }
         return movedAny;
+    }
+
+    /**
+     * Inserts into the chest in three passes without modifying VaultStorageChestInventory#insert for
+     * other callers:
+     * 1. Top up existing matching stacks up to getMaxCountInSlot.
+     * 2. Fill empty slots explicitly filtered for this item.
+     * 3. Fill unfiltered empty slots.
+     * Never triggers Flesh overflow eating; returns whatever did not fit.
+     */
+    private static ItemStack insertPreferringFilteredSlots(VaultStorageChestInventory storage, ItemStack stack) {
+        if (stack.isEmpty() || !storage.getKind().accepts(stack)) {
+            return stack;
+        }
+        ItemStack left = stack.copy();
+        NonNullList<OverSizedItemStack> contents = storage.getOverSizedContents();
+        int size = storage.getContainerSize();
+
+        // Pass 1: existing matching stacks
+        for (int slot = 0; slot < size && !left.isEmpty(); slot++) {
+            OverSizedItemStack entry = contents.get(slot);
+            if (isEmptyEntry(entry) || !ItemHandlerHelper.canItemStacksStack(entry.stack(), left)) {
+                continue;
+            }
+            int moved = Math.min(left.getCount(), storage.getMaxCountInSlot(entry.stack()) - entry.amount());
+            if (moved <= 0) {
+                continue;
+            }
+            storage.setOverSizedStack(slot, entry.addCopy(moved));
+            left.shrink(moved);
+        }
+
+        // Pass 2: empty slots explicitly filtered for this item
+        for (int slot = 0; slot < size && !left.isEmpty(); slot++) {
+            OverSizedItemStack entry = contents.get(slot);
+            Item slotFilter = storage.getSlotFilter(slot);
+            if (!isEmptyEntry(entry) || slotFilter == null || !left.is(slotFilter)) {
+                continue;
+            }
+            int moved = Math.min(left.getCount(), storage.getMaxCountInSlot(left));
+            if (moved <= 0) {
+                continue;
+            }
+            storage.setOverSizedStack(slot, new OverSizedItemStack(ItemHandlerHelper.copyStackWithSize(left, 1), moved));
+            left.shrink(moved);
+        }
+
+        // Pass 3: unfiltered empty slots
+        for (int slot = 0; slot < size && !left.isEmpty(); slot++) {
+            OverSizedItemStack entry = contents.get(slot);
+            if (!isEmptyEntry(entry) || storage.getSlotFilter(slot) != null) {
+                continue;
+            }
+            int moved = Math.min(left.getCount(), storage.getMaxCountInSlot(left));
+            if (moved <= 0) {
+                continue;
+            }
+            storage.setOverSizedStack(slot, new OverSizedItemStack(ItemHandlerHelper.copyStackWithSize(left, 1), moved));
+            left.shrink(moved);
+        }
+
+        if (left.getCount() != stack.getCount()) {
+            storage.setChanged();
+        }
+        return left;
+    }
+
+    private static boolean isEmptyEntry(OverSizedItemStack entry) {
+        return entry == null || entry.amount() <= 0 || entry.stack().isEmpty();
     }
 
     /**
