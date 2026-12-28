@@ -257,6 +257,33 @@ public final class TermRenameRulesCheck {
         checkTrue("mightContainTerm totem", TermRenameRules.mightContainTerm("totems"));
         checkTrue("mightContainTerm ser", TermRenameRules.mightContainTerm("\u015eer"));
 
+        // Pre-check should ignore ordinary UI text that only contains common phrase words.
+        checkTrue("precheck ordinary item text", !TermRenameRules.mightContainTerm("Item with an ability"));
+        checkTrue("precheck ordinary book text", !TermRenameRules.mightContainTerm("You open the book"));
+        checkTrue("precheck limit", !TermRenameRules.mightContainTerm("limit"));
+        checkTrue("precheck choice alone", !TermRenameRules.mightContainTerm("Make a choice"));
+        checkTrue("precheck army alone", !TermRenameRules.mightContainTerm("army"));
+
+        // Every rule still passes the pre-check, including phrases and styled splits are not required here.
+        String[] ruleSamples = {
+                "god", "gods", "idol", "idols", "altar", "altars",
+                "Necromancy", "Necromancer", "Necromancers", "Necro ", "Sorcery", "Sorcerer", "Sorcerers",
+                "Witchery", "Witch", "Witches", "Shamanic", "Hexmark", "Grimoire", "Grimoires",
+                "Phylactery", "Phylacteries", "Totem", "Totems", "Totemic", "Effigy", "Effigies",
+                "Shrine", "Shrines", "Temple", "Temples", "Divine", "Devil", "Devils", "Devilguise",
+                "Demon", "Demons", "Demonic", "Smite", "Archon", "Archons", "Devotion",
+                "Şer", "Kader", "Kısmet", "Kismet", "Nazarlık", "Nazarlik",
+                "Army of the Dead", "Book of Shadows", "Covenant of Blood", "Crystal Ball", "Crystal Balls",
+                "Nazar Boncuğu", "Nazar Boncugu", "Kem Göz", "Kem Goz",
+                "It will protect you from the evil eye", "The Omniscient",
+                "Neither good nor bad, they are;", "Creation bends to our will.",
+                "Cherish this mote of my might.", "Harness my wrath to awaken the dormant.",
+                "choice and predestination", "You become closer to the gods!"
+        };
+        for (String sample : ruleSamples) {
+            checkTrue("precheck covers " + sample, TermRenameRules.mightContainTerm(sample));
+        }
+
         System.out.println((failed == 0 ? "ALL PASSED" : "FAILED") + ": " + (checks - failed) + "/" + checks + " checks passed");
         if (failed > 0) {
             System.exit(1);

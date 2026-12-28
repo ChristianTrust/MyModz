@@ -32,7 +32,7 @@ public final class TermRenameConfig {
                         OptionsMenuTab.VAULT,
                         "Text",
                         "Rename Vault Terms",
-                        "Show the approved replacement names and lore wording in place of the original Vault terms."
+                        "Show replacement names and lore wording in place of the original Vault terms."
                 )
         ));
     }

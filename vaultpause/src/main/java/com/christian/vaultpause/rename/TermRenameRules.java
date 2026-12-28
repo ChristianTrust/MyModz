@@ -84,8 +84,8 @@ public final class TermRenameRules {
         }
     }
 
-    private static final Map<String, WordRule> WORD_RULES = new HashMap<>();
-    private static final Map<String, PhraseRule[]> PHRASE_RULES = new HashMap<>();
+    private static final FoldedMap<WordRule> WORD_RULES = new FoldedMap<>();
+    private static final FoldedMap<PhraseRule[]> PHRASE_RULES = new FoldedMap<>();
     private static final Precheck PRECHECK;
 
     static {
@@ -177,8 +177,23 @@ public final class TermRenameRules {
         for (String w : WORD_RULES.keySet()) {
             pc.add(w);
         }
-        for (PhraseRule p : phrases) {
-            pc.add(p.words[0]);
+        // Anchor each phrase on its most distinctive word so common words such as "it", "the",
+        // "you", "book", "choice", and "army" do not make ordinary UI text pass the pre-check.
+        String[] anchors = {
+                "dead", "shadows", "covenant", "ball", "balls",
+                "boncuğu", "boncugu", "göz", "goz", "evil",
+                "omniscient", "neither", "bends", "cherish", "dormant",
+                "predestination", "closer"
+        };
+        if (anchors.length != phrases.size()) {
+            throw new IllegalStateException("phrase pre-check anchors out of sync");
+        }
+        for (int a = 0; a < anchors.length; a++) {
+            String anchor = fold(anchors[a]);
+            if (!containsWord(phrases.get(a).pattern, anchor)) {
+                throw new IllegalStateException("pre-check anchor is not a word of its phrase");
+            }
+            pc.add(anchor);
         }
         pc.build();
         PRECHECK = pc;
@@ -188,6 +203,20 @@ public final class TermRenameRules {
         WORD_RULES.put(fold(word), new WordRule(replacement, false));
     }
 
+    private static boolean containsWord(String pattern, String word) {
+        int idx = pattern.indexOf(word);
+        while (idx >= 0) {
+            int end = idx + word.length();
+            boolean startOk = idx == 0 || !isWordChar(pattern.charAt(idx - 1));
+            boolean endOk = end == pattern.length() || !isWordChar(pattern.charAt(end));
+            if (startOk && endOk) {
+                return true;
+            }
+            idx = pattern.indexOf(word, idx + 1);
+        }
+        return false;
+    }
+
     private static boolean startsWithVowelSound(String replacement) {
         char c = Character.toLowerCase(replacement.charAt(0));
         return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';
@@ -195,76 +224,179 @@ public final class TermRenameRules {
 
     // ---- pre-check ------------------------------------------------------------------------
 
-    /** Aho-Corasick automaton over the folded first words of every rule. */
+    /**
+     * Aho-Corasick automaton. Built with temporary maps, then compiled into a dense transition
+     * table: {@code ascii[state * 128 + c]} for ASCII, plus a small per-state list of non-ASCII
+     * edges. A non-ASCII character that no pattern uses always returns to the root.
+     */
     private static final class Precheck {
-        private final List<Map<Character, Integer>> next = new ArrayList<>();
-        private final List<Boolean> hit = new ArrayList<>();
-        private int[] fail;
+        private final List<Map<Character, Integer>> buildNext = new ArrayList<>();
+        private final List<Boolean> buildHit = new ArrayList<>();
+        private int[] ascii = new int[0];
+        private char[][] extraChars = new char[0][];
+        private int[][] extraNext = new int[0][];
+        private boolean[] hit = new boolean[0];
 
         Precheck() {
             newNode();
         }
 
         private int newNode() {
-            next.add(new HashMap<>());
-            hit.add(Boolean.FALSE);
-            return next.size() - 1;
+            buildNext.add(new HashMap<>());
+            buildHit.add(Boolean.FALSE);
+            return buildNext.size() - 1;
         }
 
         void add(String pattern) {
             int node = 0;
             for (int i = 0; i < pattern.length(); i++) {
                 char c = pattern.charAt(i);
-                Integer n = next.get(node).get(c);
+                Integer n = buildNext.get(node).get(c);
                 if (n == null) {
                     n = newNode();
-                    next.get(node).put(c, n);
+                    buildNext.get(node).put(c, n);
                 }
                 node = n;
             }
-            hit.set(node, Boolean.TRUE);
+            buildHit.set(node, Boolean.TRUE);
         }
 
         void build() {
-            int size = next.size();
-            fail = new int[size];
+            int size = buildNext.size();
+            int[] fail = new int[size];
+            boolean[] out = new boolean[size];
+            for (int i = 0; i < size; i++) {
+                out[i] = buildHit.get(i);
+            }
             int[] queue = new int[size];
             int head = 0;
             int tail = 0;
-            for (int child : next.get(0).values()) {
+            for (int child : buildNext.get(0).values()) {
                 fail[child] = 0;
                 queue[tail++] = child;
             }
             while (head < tail) {
                 int u = queue[head++];
-                for (Map.Entry<Character, Integer> e : next.get(u).entrySet()) {
+                for (Map.Entry<Character, Integer> e : buildNext.get(u).entrySet()) {
                     char c = e.getKey();
                     int v = e.getValue();
                     int f = fail[u];
-                    while (f != 0 && !next.get(f).containsKey(c)) {
+                    while (f != 0 && !buildNext.get(f).containsKey(c)) {
                         f = fail[f];
                     }
-                    Integer t = next.get(f).get(c);
-                    fail[v] = (t != null && t != v) ? t : 0;
-                    if (hit.get(fail[v])) {
-                        hit.set(v, Boolean.TRUE);
+                    Integer ft = buildNext.get(f).get(c);
+                    fail[v] = (ft != null && ft != v) ? ft : 0;
+                    if (out[fail[v]]) {
+                        out[v] = true;
                     }
                     queue[tail++] = v;
                 }
+            }
+
+            // Compile full transitions (goto plus failure) so matching never walks failure links.
+            int[][] delta = new int[size][];
+            java.util.LinkedHashSet<Character> extras = new java.util.LinkedHashSet<>();
+            for (Map<Character, Integer> edges : buildNext) {
+                for (char c : edges.keySet()) {
+                    if (c >= 128) {
+                        extras.add(c);
+                    }
+                }
+            }
+            char[] extraAlphabet = new char[extras.size()];
+            int ei = 0;
+            for (char c : extras) {
+                extraAlphabet[ei++] = c;
+            }
+            for (int s = 0; s < size; s++) {
+                delta[s] = new int[128 + extraAlphabet.length];
+            }
+            // BFS order ensures failure state transitions are already compiled.
+            int[] order = new int[size];
+            int n = 0;
+            order[n++] = 0;
+            head = 0;
+            // reuse queue contents? rebuild BFS from root using goto edges
+            int[] bfs = new int[size];
+            int bh = 0;
+            int bt = 0;
+            bfs[bt++] = 0;
+            n = 0;
+            while (bh < bt) {
+                int u = bfs[bh++];
+                order[n++] = u;
+                for (int child : buildNext.get(u).values()) {
+                    bfs[bt++] = child;
+                }
+            }
+            for (int oi = 0; oi < n; oi++) {
+                int s = order[oi];
+                for (int c = 0; c < 128; c++) {
+                    delta[s][c] = transition(s, (char) c, fail);
+                }
+                for (int k = 0; k < extraAlphabet.length; k++) {
+                    delta[s][128 + k] = transition(s, extraAlphabet[k], fail);
+                }
+            }
+
+            ascii = new int[size * 128];
+            extraChars = new char[size][];
+            extraNext = new int[size][];
+            hit = out;
+            for (int s = 0; s < size; s++) {
+                System.arraycopy(delta[s], 0, ascii, s * 128, 128);
+                int count = 0;
+                for (int k = 0; k < extraAlphabet.length; k++) {
+                    if (delta[s][128 + k] != 0) {
+                        count++;
+                    }
+                }
+                extraChars[s] = new char[count];
+                extraNext[s] = new int[count];
+                int w = 0;
+                for (int k = 0; k < extraAlphabet.length; k++) {
+                    int target = delta[s][128 + k];
+                    if (target != 0) {
+                        extraChars[s][w] = extraAlphabet[k];
+                        extraNext[s][w] = target;
+                        w++;
+                    }
+                }
+            }
+            buildNext.clear();
+            buildHit.clear();
+        }
+
+        private int transition(int state, char c, int[] fail) {
+            int s = state;
+            while (true) {
+                Integer n = buildNext.get(s).get(c);
+                if (n != null) {
+                    return n;
+                }
+                if (s == 0) {
+                    return 0;
+                }
+                s = fail[s];
             }
         }
 
         int step(int state, char raw) {
             char c = foldChar(raw);
-            while (state != 0 && !next.get(state).containsKey(c)) {
-                state = fail[state];
+            if (c < 128) {
+                return ascii[(state << 7) + c];
             }
-            Integer n = next.get(state).get(c);
-            return n == null ? 0 : n;
+            char[] chars = extraChars[state];
+            for (int i = 0; i < chars.length; i++) {
+                if (chars[i] == c) {
+                    return extraNext[state][i];
+                }
+            }
+            return 0;
         }
 
         boolean hit(int state) {
-            return hit.get(state);
+            return hit[state];
         }
     }
 
@@ -410,10 +542,8 @@ public final class TermRenameRules {
             if (!startBoundary) {
                 continue;
             }
-            String foldedWord = foldRange(plainText, wordStart, wordEnd);
-
             // 1. Multi-word phrases / lore lines starting at this word (longest first).
-            PhraseRule[] candidates = PHRASE_RULES.get(foldedWord);
+            PhraseRule[] candidates = PHRASE_RULES.get(plainText, wordStart, wordEnd);
             if (candidates != null) {
                 PhraseRule matched = null;
                 int matchedEnd = -1;
@@ -445,14 +575,14 @@ public final class TermRenameRules {
             if (wordLen < 3) {
                 continue;
             }
-            WordRule rule = WORD_RULES.get(foldedWord);
+            WordRule rule = WORD_RULES.get(plainText, wordStart, wordEnd);
             if (rule == null) {
                 continue;
             }
             if (rule.capitalisedOnly && !Character.isUpperCase(plainText.charAt(wordStart))) {
                 continue;
             }
-            boolean legacy = isLegacyTerm(foldedWord);
+            boolean legacy = isLegacyTerm(foldChar(plainText.charAt(wordStart)));
             if (legacy) {
                 if (deniedSpans == null) {
                     deniedSpans = findDeniedSpans(plainText);
@@ -476,9 +606,8 @@ public final class TermRenameRules {
         return edits == null ? List.of() : edits;
     }
 
-    private static boolean isLegacyTerm(String foldedWord) {
-        char c = foldedWord.charAt(0);
-        return c == 'g' || c == 'i' || c == 'a';
+    private static boolean isLegacyTerm(char foldedFirst) {
+        return foldedFirst == 'g' || foldedFirst == 'i' || foldedFirst == 'a';
     }
 
     /**
@@ -763,6 +892,96 @@ public final class TermRenameRules {
         return Character.isLetterOrDigit(c) || c == '_';
     }
 
+
+    /**
+     * Lookup table keyed by folded strings. A query is a slice of the source text, folded per
+     * character while hashing and comparing, so matching a word does not allocate a folded copy.
+     */
+    private static final class FoldedMap<V> {
+        private String[] keys = new String[64];
+        private Object[] values = new Object[64];
+        private int mask = 63;
+        private int size;
+
+        void put(String foldedKey, V value) {
+            if ((size + 1) * 2 > keys.length) {
+                grow();
+            }
+            insert(foldedKey, value);
+        }
+
+        @SuppressWarnings("unchecked")
+        V get(String text, int start, int end) {
+            int h = 0;
+            for (int i = start; i < end; i++) {
+                h = 31 * h + foldChar(text.charAt(i));
+            }
+            int slot = mix(h) & mask;
+            while (keys[slot] != null) {
+                if (equalsFolded(keys[slot], text, start, end)) {
+                    return (V) values[slot];
+                }
+                slot = (slot + 1) & mask;
+            }
+            return null;
+        }
+
+        java.util.Set<String> keySet() {
+            java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+            for (String k : keys) {
+                if (k != null) {
+                    out.add(k);
+                }
+            }
+            return out;
+        }
+
+        private void insert(String key, Object value) {
+            int slot = mix(key.hashCode()) & mask;
+            while (keys[slot] != null) {
+                if (keys[slot].equals(key)) {
+                    values[slot] = value;
+                    return;
+                }
+                slot = (slot + 1) & mask;
+            }
+            keys[slot] = key;
+            values[slot] = value;
+            size++;
+        }
+
+        private void grow() {
+            String[] oldKeys = keys;
+            Object[] oldValues = values;
+            keys = new String[oldKeys.length * 2];
+            values = new Object[oldValues.length * 2];
+            mask = keys.length - 1;
+            size = 0;
+            for (int i = 0; i < oldKeys.length; i++) {
+                if (oldKeys[i] != null) {
+                    insert(oldKeys[i], oldValues[i]);
+                }
+            }
+        }
+
+        private static int mix(int h) {
+            h ^= (h >>> 16);
+            return h;
+        }
+
+        private static boolean equalsFolded(String key, String text, int start, int end) {
+            if (key.length() != end - start) {
+                return false;
+            }
+            for (int i = 0; i < key.length(); i++) {
+                if (key.charAt(i) != foldChar(text.charAt(start + i))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
     /** Per-character case folding that never changes length. */
     private static char foldChar(char c) {
         if (c >= 'A' && c <= 'Z') {
@@ -778,14 +997,6 @@ public final class TermRenameRules {
         char[] chars = text.toCharArray();
         for (int i = 0; i < chars.length; i++) {
             chars[i] = foldChar(chars[i]);
-        }
-        return new String(chars);
-    }
-
-    private static String foldRange(String text, int start, int end) {
-        char[] chars = new char[end - start];
-        for (int i = start; i < end; i++) {
-            chars[i - start] = foldChar(text.charAt(i));
         }
         return new String(chars);
     }
