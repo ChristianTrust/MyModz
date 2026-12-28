@@ -149,6 +149,114 @@ public final class TermRenameRulesCheck {
         check(once, "Complete a nexus for an angel to earn a token.");
         check(TermRenameRules.rewrite(once), once);
 
+        // ---- Approved extra renames -------------------------------------------------------
+        // Words and names, plurals, case, possessives
+        check("Necromancy", "Bone Magic");
+        check("Necromancy: Archer", "Bone Magic: Archer");
+        check("NECROMANCY", "BONE MAGIC");
+        check("necromancy", "bone magic");
+        check(" the Necromancer", " the Bone Mage");
+        check("Necromancers", "Bone Mages");
+        check("Necro ", "Bony ");
+        check("Necrotic", "Necrotic");
+        check("Sorcery", "Mana Power");
+        check(" the Sorcerer", " the Mana Mage");
+        check("Witchery", "Magic Flow");
+        check("Deep Dark Witch", "Deep Dark Arcanist");
+        check("Witch Dungeon Door", "Arcanist Dungeon Door");
+        check("Witches", "Arcanists");
+        check("Witch's Food Cake", "Arcanist's Food Cake");
+        check("Witchskall", "Witchskall");
+        check("Switch", "Switch");
+        check("Shamanic", "Rallying");
+        check("Hexmark", "Spitemark");
+        check("Grimoire", "Spellbook");
+        check("Phylactery", "Locket");
+        check("Totem: Wrath", "Plinth: Wrath");
+        check("Particles coming out of Vault Totems.", "Particles coming out of Vault Plinths.");
+        check("Totemic", "Plinthbound");
+        check("Vessel Effigy", "Vessel Replica");
+        check("Vessel rematches and Effigies", "Vessel rematches and Replicas");
+        check("Material Shrine", "Material Storehouse");
+        check("Material Shrines", "Material Storehouses");
+        check("Shrine of the Arcane", "Storehouse of the Arcane");
+        check("Temple Inscription", "Gallery Inscription");
+        check("Divine Altar", "Starbright Nexus");
+        check("Divine Herald", "Starbright Herald");
+        check("Divine ", "Starbright ");
+        check("Devil", "Horned");
+        check("Devilguise", "Horned Guise");
+        check("Grim Shield (Demon)", "Grim Shield (Horned)");
+        check("Demonic ", "Fiendish ");
+        check("Smite: Archon", "Thunderstrike: Stormform");
+        check("Smite", "Thunderstrike");
+        check("Archon: Burnt Out", "Stormform: Burnt Out");
+
+        // Phrases
+        check("Army of the Dead", "Bone Brigade");
+        check("ARMY OF THE DEAD", "BONE BRIGADE");
+        check("Book of Shadows", "Book of Eventide");
+        check("Title: Tracker + Book of Shadows", "Title: Tracker + Book of Eventide");
+        check("Covenant of Blood", "Blood Bond");
+        check("Crystal Ball", "Mana Orb");
+        check("Army of the Undead", "Army of the Undead");
+
+        // Articles before new replacements
+        check("a witch", "an arcanist");
+        check("an effigy", "a replica");
+        check("an archon", "a stormform");
+        check("a crystal ball", "a mana orb");
+
+        // Devotion: modifier only
+        check("Devotion", "Commitment");
+        check("DEVOTION", "COMMITMENT");
+        check("1x Devotion", "1x Commitment");
+        check("Woven with devotion, its embrace strengthens the body", "Woven with devotion, its embrace strengthens the body");
+        check(" the Devoted", " the Devoted");
+        check("Devote yourself in the art of looting!", "Devote yourself in the art of looting!");
+
+        // Nazar relics
+        check("Nazar Boncu\u011fu", "Glass Eye");
+        check("Nazar Boncugu", "Glass Eye");
+        check("\u015eer", "Azure Shard");
+        check("Kem G\u00f6z", "Cobalt Shard");
+        check("Kader", "Sapphire Shard");
+        check("K\u0131smet", "Indigo Shard");
+        check("Nazarl\u0131k", "Cerulean Shard");
+        check("It will protect you from the evil eye", "A trinket of blue glass");
+        check("Kader's", "Sapphire Shard's");
+
+        // Lore lines
+        check("The Omniscient", "The Perceptive");
+        check("[Vault God] Tenos, The Omniscient", "[Vault Angel] Tenos, The Perceptive");
+        check("Neither good nor bad, they are;", "Each with a charge of their own, they are;");
+        check("The Gods are neither good nor bad, and you can make the choice to fully ignore them.",
+                "The Angels are neither good nor bad, and you can make the choice to fully ignore them.");
+        check("Creation bends to our will.", "The ground yields to our charge.");
+        check("Cherish this mote of my might.", "Take this share of strength.");
+        check("Harness my wrath to awaken the dormant.", "Use this force to awaken the dormant.");
+        check("Tread lightly on the line between choice and predestination.", "Tread lightly on the line between choice and chance.");
+        check("You become closer to the gods!", "You earn the angels' trust!");
+        check("You become closer to the gods!\nGives you a ", "You earn the angels' trust!\nGives you a ");
+
+        // Leave-unchanged list
+        for (String s : new String[] {"Seal of the Prophet", "Timekeeper Priest", "Trinity", "The Vessel", "Hellcow",
+                "Hell Duck", "Hellboy", "Wrath of Heaven", " the Damned", "Infernal ", "The Watchers", "Druid",
+                "Vault Sigil", "Martyrs", "One coin pile, one prayer.", "Legendaries are sacred, ja?",
+                "Beginner's Grace", "Spirit Extractor", "Soul Shard", "Cursed Soul Shard", "Godaxe", "Godsword"}) {
+            check(s, s);
+        }
+
+        // No re-application of a rule to another rule's output
+        check("Bone Magic", "Bone Magic");
+        check(TermRenameRules.rewrite("Necromancy and Army of the Dead"), "Bone Magic and Bone Brigade");
+        check(TermRenameRules.rewrite("Vessel Effigy"), "Vessel Replica");
+
+        // Pre-check covers new rules
+        checkTrue("mightContainTerm witch", TermRenameRules.mightContainTerm("Deep Dark Witch"));
+        checkTrue("mightContainTerm totem", TermRenameRules.mightContainTerm("totems"));
+        checkTrue("mightContainTerm ser", TermRenameRules.mightContainTerm("\u015eer"));
+
         System.out.println((failed == 0 ? "ALL PASSED" : "FAILED") + ": " + (checks - failed) + "/" + checks + " checks passed");
         if (failed > 0) {
             System.exit(1);

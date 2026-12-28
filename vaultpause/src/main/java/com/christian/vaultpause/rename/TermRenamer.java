@@ -171,14 +171,14 @@ public final class TermRenamer {
     // ---- allocation-free pre-checks -------------------------------------------------------
 
     /**
-     * Scans a String for "god", "idol", or "altar" (ASCII case-insensitive), skipping legacy
+     * Scans a String for the first word of any rename rule (case-insensitive), skipping legacy
      * section-sign formatting codes so a term split by a code is still detected.
      */
     private static boolean mightContainTermSkippingCodes(String text) {
         if (text.indexOf('§') < 0) {
             return TermRenameRules.mightContainTerm(text);
         }
-        StemScanner scanner = SCANNER.get();
+        TermRenameRules.Scanner scanner = SCANNER.get();
         scanner.reset();
         int len = text.length();
         for (int i = 0; i < len; i++) {
@@ -195,14 +195,14 @@ public final class TermRenamer {
     }
 
     private static boolean sequenceMightContainTerm(FormattedCharSequence sequence) {
-        StemScanner scanner = SCANNER.get();
+        TermRenameRules.Scanner scanner = SCANNER.get();
         scanner.reset();
         sequence.accept((index, style, codePoint) -> !scanner.accept(codePoint < 0x10000 ? (char) codePoint : '\0'));
         return scanner.found();
     }
 
     private static boolean formattedTextMightContainTerm(FormattedText text) {
-        StemScanner scanner = SCANNER.get();
+        TermRenameRules.Scanner scanner = SCANNER.get();
         scanner.reset();
         text.visit((style, content) -> {
             for (int i = 0; i < content.length(); i++) {
@@ -215,44 +215,9 @@ public final class TermRenamer {
         return scanner.found();
     }
 
-    private static final ThreadLocal<StemScanner> SCANNER = ThreadLocal.withInitial(StemScanner::new);
-
-    /** Streaming ASCII case-insensitive matcher for the stems "god", "idol", and "altar". */
-    private static final class StemScanner {
-        private char p4;
-        private char p3;
-        private char p2;
-        private char p1;
-        private boolean found;
-
-        void reset() {
-            p4 = p3 = p2 = p1 = '\0';
-            found = false;
-        }
-
-        boolean found() {
-            return found;
-        }
-
-        /** Feeds one character; returns true once a stem has been seen. */
-        boolean accept(char raw) {
-            if (found) {
-                return true;
-            }
-            char c = (raw >= 'A' && raw <= 'Z') ? (char) (raw + 32) : raw;
-            if ((p2 == 'g' && p1 == 'o' && c == 'd')
-                    || (p3 == 'i' && p2 == 'd' && p1 == 'o' && c == 'l')
-                    || (p4 == 'a' && p3 == 'l' && p2 == 't' && p1 == 'a' && c == 'r')) {
-                found = true;
-                return true;
-            }
-            p4 = p3;
-            p3 = p2;
-            p2 = p1;
-            p1 = c;
-            return false;
-        }
-    }
+    /** Per-thread Aho-Corasick scan state shared by the pre-checks (covers every rename rule). */
+    private static final ThreadLocal<TermRenameRules.Scanner> SCANNER =
+            ThreadLocal.withInitial(TermRenameRules::newScanner);
 
     // ---- rebuilding styled text -----------------------------------------------------------
 
