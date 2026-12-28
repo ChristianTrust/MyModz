@@ -1,0 +1,157 @@
+import com.christian.vaultpause.rename.TermRenameRules;
+
+/**
+ * Standalone plain-Java check of the Vault term replacement rules.
+ * Not part of the mod sources, so it is never packaged into the jar.
+ *
+ * Run from the vaultpause folder (after ./gradlew classes, or compile the rules directly):
+ *   javac -d /tmp/rename-check src/main/java/com/christian/vaultpause/rename/TermRenameRules.java tools/TermRenameRulesCheck.java
+ *   java -cp /tmp/rename-check TermRenameRulesCheck
+ */
+public final class TermRenameRulesCheck {
+    private static int checks = 0;
+    private static int failed = 0;
+
+    private static void check(String input, String expected) {
+        checks++;
+        String actual = TermRenameRules.rewrite(input);
+        if (expected == null ? actual != null : !expected.equals(actual)) {
+            failed++;
+            System.out.println("FAIL: [" + show(input) + "] -> [" + show(actual) + "] (expected [" + show(expected) + "])");
+        }
+    }
+
+    private static void checkTrue(String label, boolean condition) {
+        checks++;
+        if (!condition) {
+            failed++;
+            System.out.println("FAIL: " + label);
+        }
+    }
+
+    private static String show(String s) {
+        return s == null ? "null" : s.replace("\u00A7", "<S>");
+    }
+
+    public static void main(String[] args) {
+        // Whole words, plurals, case
+        check("Vault God", "Vault Angel");
+        check("Vault Gods", "Vault Angels");
+        check("VAULT GOD", "VAULT ANGEL");
+        check("VAULT GODS", "VAULT ANGELS");
+        check("vault god", "vault angel");
+        check("Idol of Benevolence", "Token of Benevolence");
+        check("Vault Idols", "Vault Tokens");
+        check("IDOL", "TOKEN");
+        check("IDOLS", "TOKENS");
+        check("Vault Altar", "Vault Nexus");
+        check("Vault Altars", "Vault Nexuses");
+        check("ALTAR", "NEXUS");
+        check("ALTARS", "NEXUSES");
+        check("God Altar", "Angel Nexus");
+        check("gOd", "angel");
+
+        // Possessives
+        check("God's Blessing", "Angel's Blessing");
+        check("god's favor", "angel's favor");
+        check("GOD'S WRATH", "ANGEL'S WRATH");
+        check("Gods' Favors", "Angels' Favors");
+        check("Altar's Flame", "Nexus's Flame");
+        check("Idol's Power", "Token's Power");
+
+        // Articles directly before a replaced word
+        check("a god", "an angel");
+        check("A God", "An Angel");
+        check("A GOD", "AN ANGEL");
+        check("an idol", "a token");
+        check("An Idol", "A Token");
+        check("AN IDOL", "A TOKEN");
+        check("an altar", "a nexus");
+        check("An Altar", "A Nexus");
+        check("AN ALTAR", "A NEXUS");
+        check("Find an altar and a god.", "Find a nexus and an angel.");
+        check("a Vault God", "a Vault Angel");
+        check("A Vault Idol", "A Vault Token");
+        check("a Vault Altar", "a Vault Nexus");
+
+        // Legacy section-sign formatting codes
+        check("a \u00A76God", "an \u00A76Angel");
+        check("an \u00A7eAltar", "a \u00A7eNexus");
+        check("\u00A75Runic Altar", "\u00A75Runic Altar");
+        check("\u00A75Runic \u00A7dAltar", "\u00A75Runic \u00A7dAltar");
+        // Codes inside a replaced word are kept, placed before the replacement word.
+        check("Vault \u00A7bAl\u00A7ctar", "Vault \u00A7b\u00A7cNexus");
+
+        // Compound words untouched
+        check("Godaxe", "Godaxe");
+        check("Godsword", "Godsword");
+        check("godaxe", "godaxe");
+        check("godsword", "godsword");
+        check("Idolize", "Idolize");
+        check("Altarstone", "Altarstone");
+        check("god_altar", "god_altar");
+
+        // Botania denylist untouched
+        check("Runic Altar", "Runic Altar");
+        check("Runic Altars", "Runic Altars");
+        check("runic altar", "runic altar");
+        check("The Runic Altar can craft runes.", "The Runic Altar can craft runes.");
+        check("Altar Can Craft", "Altar Can Craft");
+        check("Drop items upon the altar.", "Drop items upon the altar.");
+        check("Point a Mana Spreader with a supply of Mana at the altar, and let the Mana flow.",
+                "Point a Mana Spreader with a supply of Mana at the altar, and let the Mana flow.");
+        check("The altar has received mana.", "The altar has received mana.");
+        check("The altar is accepting items.", "The altar is accepting items.");
+        check("Cast hexes on their altars.", "Cast hexes on their altars.");
+        check("Realm of the Gods", "Realm of the Gods");
+        check("He says that the gods are watching.", "He says that the gods are watching.");
+        check("We don't need gods here.", "We don't need gods here.");
+        check("A god-slaying blade", "A god-slaying blade");
+        check("Functioning as an altar for runes", "Functioning as an altar for runes");
+        check("Gift from the Gods", "Gift from the Gods");
+        check("Thunder God", "Thunder God");
+        check("Trickster God", "Trickster God");
+        check("Father God", "Father God");
+
+        // Vault uses "at the altar" too, so those Vault texts must be renamed
+        check("At the altar, choose how much Fury to feed the boss.", "At the nexus, choose how much Fury to feed the boss.");
+        check("Bricked it at the altar? I know a **guy**", "Bricked it at the nexus? I know a **guy**");
+        check("Bad day at the altar? I know a guy.", "Bad day at the nexus? I know a guy.");
+
+        // Mixed Botania + Vault in one string
+        check("Runic Altar vs Vault Altar", "Runic Altar vs Vault Nexus");
+        check("Mana at the altar and an altar", "Mana at the altar and a nexus");
+
+        // JEI lowercase display names
+        check("vault altar", "vault nexus");
+        check("god altar", "angel nexus");
+        check("idol of benevolence", "token of benevolence");
+
+        // Unicode whose Locale.ROOT lowercase changes length (U+0130) must not misalign indices
+        check("\u0130 altar", "\u0130 nexus");
+        check("\u0130\u0130\u0130 a god \u0130", "\u0130\u0130\u0130 an angel \u0130");
+        check("\u0130 Runic Altar \u0130 Altar", "\u0130 Runic Altar \u0130 Nexus");
+        check("Altar \uD83D\uDE00 Idol", "Nexus \uD83D\uDE00 Token");
+
+        // Unrelated / edge input
+        check("Hello world!", "Hello world!");
+        check("", "");
+        check(null, null);
+
+        // Pre-check
+        checkTrue("mightContainTerm god", TermRenameRules.mightContainTerm("a GOD"));
+        checkTrue("mightContainTerm altar", TermRenameRules.mightContainTerm("Altars"));
+        checkTrue("mightContainTerm idol", TermRenameRules.mightContainTerm("idol"));
+        checkTrue("mightContainTerm none", !TermRenameRules.mightContainTerm("Diamond Sword"));
+
+        // Idempotence
+        String once = TermRenameRules.rewrite("Complete an altar for a god to earn an idol.");
+        check(once, "Complete a nexus for an angel to earn a token.");
+        check(TermRenameRules.rewrite(once), once);
+
+        System.out.println((failed == 0 ? "ALL PASSED" : "FAILED") + ": " + (checks - failed) + "/" + checks + " checks passed");
+        if (failed > 0) {
+            System.exit(1);
+        }
+    }
+}

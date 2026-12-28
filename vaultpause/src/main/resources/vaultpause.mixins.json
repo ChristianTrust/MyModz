@@ -42,6 +42,10 @@
     "EditBoxMixin",
     "NineSliceTextInputElementMixin",
     "OptionsWidgetsMixin",
+    "VaultStashScreenMixin",
+    "EtchingApplicationTableScreenMixin",
+    "CardBinderScreenMixin",
+    "SkillAltarBuildListMixin",
     "JeiElementPrefixParserMixin"
   ]
 }

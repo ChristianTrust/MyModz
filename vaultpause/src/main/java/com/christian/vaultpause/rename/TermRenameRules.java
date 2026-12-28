@@ -20,7 +20,7 @@ public final class TermRenameRules {
             "runic altars",
             "altar can craft",
             "upon the altar",
-            "at the altar",
+            "mana at the altar",
             "the altar has received",
             "the altar is accepting",
             "hexes on their altars",
@@ -146,7 +146,8 @@ public final class TermRenameRules {
             return List.of();
         }
         int len = plainText.length();
-        String lower = plainText.toLowerCase(Locale.ROOT);
+        // ASCII-only lowercasing keeps every index aligned (Locale.ROOT lowercasing can change length, e.g. U+0130).
+        String lower = asciiLower(plainText);
         int[] deniedSpans = null; // lazy-initialized pairs [start0, end0, start1, end1, ...]
 
         List<TextEdit> edits = null;
@@ -358,6 +359,17 @@ public final class TermRenameRules {
 
     private static boolean isWordChar(char c) {
         return Character.isLetterOrDigit(c) || c == '_';
+    }
+
+    private static String asciiLower(String text) {
+        char[] chars = text.toCharArray();
+        for (int i = 0; i < chars.length; i++) {
+            char c = chars[i];
+            if (c >= 'A' && c <= 'Z') {
+                chars[i] = (char) (c + 32);
+            }
+        }
+        return new String(chars);
     }
 
     private static char toLowerAscii(char c) {
