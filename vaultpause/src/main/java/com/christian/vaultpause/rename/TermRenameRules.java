@@ -110,8 +110,8 @@ public final class TermRenameRules {
         word("witches", "arcanists");
         word("shamanic", "rallying");
         word("hexmark", "spitemark");
-        word("grimoire", "spellbook");
-        word("grimoires", "spellbooks");
+        word("grimoire", "folio");
+        word("grimoires", "folios");
         word("phylactery", "locket");
         word("phylacteries", "lockets");
         word("totem", "plinth");

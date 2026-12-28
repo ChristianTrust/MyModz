@@ -170,7 +170,8 @@ public final class TermRenameRulesCheck {
         check("Switch", "Switch");
         check("Shamanic", "Rallying");
         check("Hexmark", "Spitemark");
-        check("Grimoire", "Spellbook");
+        check("Grimoire", "Folio");
+        check("Grimoires", "Folios");
         check("Phylactery", "Locket");
         check("Totem: Wrath", "Plinth: Wrath");
         check("Particles coming out of Vault Totems.", "Particles coming out of Vault Plinths.");
