@@ -1,6 +1,7 @@
 package com.christian.vaultpause.mixin;
 
 import com.christian.vaultpause.rename.TermRenameRules;
+import com.christian.vaultpause.rename.TermRenamer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -28,7 +29,7 @@ public abstract class JeiElementPrefixParserMixin {
     )
     private static List<String> vaultpause$addRenamedDisplayNameAlias(Object originalNameObj) {
         if (originalNameObj instanceof String originalName) {
-            String renamed = TermRenameRules.rewrite(originalName);
+            String renamed = TermRenameRules.rewrite(originalName, TermRenamer.englishClient());
             if (!renamed.equals(originalName)) {
                 return List.of(originalName, renamed);
             }

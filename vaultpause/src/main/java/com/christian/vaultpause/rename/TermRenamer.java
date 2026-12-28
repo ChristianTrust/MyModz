@@ -1,5 +1,6 @@
 package com.christian.vaultpause.rename;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -61,10 +62,41 @@ public final class TermRenamer {
         return TermRenameConfig.isEnabled() && SUPPRESS_DEPTH.get() == 0;
     }
 
+    private static boolean lastEnglish = true;
+
+    /** True when the client language is English. Defaults to English before the client exists. */
+    public static boolean englishClient() {
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.options == null || mc.options.languageCode == null) {
+                return true;
+            }
+            String code = mc.options.languageCode;
+            return code.regionMatches(true, 0, "en_", 0, 3) || code.equalsIgnoreCase("en");
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    private static void refreshLanguage() {
+        boolean english = englishClient();
+        if (english != lastEnglish) {
+            lastEnglish = english;
+            STRING_CACHE.clear();
+            synchronized (SEQUENCE_CACHE) {
+                SEQUENCE_CACHE.clear();
+            }
+            synchronized (FORMATTED_TEXT_CACHE) {
+                FORMATTED_TEXT_CACHE.clear();
+            }
+        }
+    }
+
     public static String rewriteString(String text) {
         if (text == null || text.length() < 3 || !isActive()) {
             return text;
         }
+        refreshLanguage();
         // Pre-check before touching the cache so unrelated strings never fill it.
         if (!mightContainTermSkippingCodes(text)) {
             return text;
@@ -73,7 +105,7 @@ public final class TermRenamer {
         if (cached != null) {
             return cached;
         }
-        String rewritten = TermRenameRules.rewrite(text);
+        String rewritten = TermRenameRules.rewrite(text, lastEnglish);
         STRING_CACHE.put(text, rewritten);
         return rewritten;
     }
@@ -82,6 +114,7 @@ public final class TermRenamer {
         if (sequence == null || !isActive()) {
             return sequence;
         }
+        refreshLanguage();
         // Cheap scan first: no boxing and no per-character lists unless a term might be present.
         if (!sequenceMightContainTerm(sequence)) {
             return sequence;
@@ -114,7 +147,7 @@ public final class TermRenamer {
         });
 
         FormattedCharSequence result = sequence;
-        List<TermRenameRules.TextEdit> edits = TermRenameRules.computeEdits(plain.toString());
+        List<TermRenameRules.TextEdit> edits = TermRenameRules.computeEdits(plain.toString(), lastEnglish, false);
         if (!edits.isEmpty()) {
             result = buildRewrittenSequence(codePoints, styles, charToCpIndex, edits);
         }
@@ -132,6 +165,7 @@ public final class TermRenamer {
         if (text == null || !isActive()) {
             return text;
         }
+        refreshLanguage();
         // Cheap scan first: no per-character style list unless a term might be present.
         if (!formattedTextMightContainTerm(text)) {
             return text;
@@ -154,7 +188,7 @@ public final class TermRenamer {
 
         FormattedText result = text;
         String plainStr = plain.toString();
-        List<TermRenameRules.TextEdit> edits = TermRenameRules.computeEdits(plainStr);
+        List<TermRenameRules.TextEdit> edits = TermRenameRules.computeEdits(plainStr, lastEnglish, false);
         if (!edits.isEmpty()) {
             result = buildRewrittenFormattedText(plainStr, charStyles, edits);
         }
@@ -218,6 +252,42 @@ public final class TermRenamer {
     /** Per-thread Aho-Corasick scan state shared by the pre-checks (covers every rename rule). */
     private static final ThreadLocal<TermRenameRules.Scanner> SCANNER =
             ThreadLocal.withInitial(TermRenameRules::newScanner);
+
+
+    /** Phrase-only rewrite used before wrapping. Single-word renames stay at draw time. */
+    public static String rewritePhrasesString(String text) {
+        if (text == null || text.length() < 3 || !isActive()) {
+            return text;
+        }
+        if (!mightContainTermSkippingCodes(text)) {
+            return text;
+        }
+        return TermRenameRules.rewritePhrases(text);
+    }
+
+    public static FormattedText rewritePhrasesFormattedText(FormattedText text) {
+        if (text == null || !isActive()) {
+            return text;
+        }
+        if (!formattedTextMightContainTerm(text)) {
+            return text;
+        }
+        StringBuilder plain = new StringBuilder();
+        List<Style> charStyles = new ArrayList<>();
+        text.visit((style, content) -> {
+            for (int i = 0; i < content.length(); i++) {
+                plain.append(content.charAt(i));
+                charStyles.add(style);
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
+        String plainStr = plain.toString();
+        List<TermRenameRules.TextEdit> edits = TermRenameRules.computeEdits(plainStr, true, true);
+        if (edits.isEmpty()) {
+            return text;
+        }
+        return buildRewrittenFormattedText(plainStr, charStyles, edits);
+    }
 
     // ---- rebuilding styled text -----------------------------------------------------------
 

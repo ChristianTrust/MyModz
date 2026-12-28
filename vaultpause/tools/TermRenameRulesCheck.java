@@ -284,6 +284,63 @@ public final class TermRenameRulesCheck {
             checkTrue("precheck covers " + sample, TermRenameRules.mightContainTerm(sample));
         }
 
+        // Exceptions and plurals
+        check("Devil Horns", "Fiend Horns");
+        check("DEVIL HORNS", "FIEND HORNS");
+        check("Devil Tail", "Horned Tail");
+        check("Devil", "Horned");
+        check("Demon", "Horned");
+        check("Devils", "Fiends");
+        check("Demons", "Fiends");
+        check("Witch Hazel Train Track", "Witch Hazel Train Track");
+        check("Witch Hazel Hanging Sign", "Witch Hazel Hanging Sign");
+        check("Witch", "Arcanist");
+        check("to divine in a modest radius around its user for ores", "to divine in a modest radius around its user for ores");
+        check("Divine Altar", "Starbright Nexus");
+        check("Divine", "Starbright");
+
+        // Kader only in English
+        check("Kader", "Sapphire Shard");
+        checks++;
+        String dutch = TermRenameRules.rewrite("Alleen items binnen kader verzamelen", false);
+        if (!"Alleen items binnen kader verzamelen".equals(dutch)) {
+            failed++;
+            System.out.println("FAIL: non-English kader -> [" + dutch + "]");
+        }
+        checks++;
+        String englishKader = TermRenameRules.rewrite("Kader", true);
+        if (!"Sapphire Shard".equals(englishKader)) {
+            failed++;
+            System.out.println("FAIL: English Kader -> [" + englishKader + "]");
+        }
+
+        // Phrase-only rewrite leaves single words for draw time
+        checks++;
+        String phraseOnly = TermRenameRules.rewritePhrases("Book of Shadows and Witch");
+        if (!"Book of Eventide and Witch".equals(phraseOnly)) {
+            failed++;
+            System.out.println("FAIL: phrase-only -> [" + phraseOnly + "]");
+        }
+        checks++;
+        String afterDraw = TermRenameRules.rewrite(phraseOnly);
+        if (!"Book of Eventide and Arcanist".equals(afterDraw)) {
+            failed++;
+            System.out.println("FAIL: draw after phrase -> [" + afterDraw + "]");
+        }
+        checks++;
+        String twice = TermRenameRules.rewritePhrases(TermRenameRules.rewritePhrases("Army of the Dead"));
+        if (!"Bone Brigade".equals(twice)) {
+            failed++;
+            System.out.println("FAIL: phrase rewrite not stable -> [" + twice + "]");
+        }
+        check("Witch Hazel", "Witch Hazel");
+        checks++;
+        String hazelPhraseOnly = TermRenameRules.rewritePhrases("Witch Hazel");
+        if (!"Witch Hazel".equals(hazelPhraseOnly)) {
+            failed++;
+            System.out.println("FAIL: phrase-only witch hazel -> [" + hazelPhraseOnly + "]");
+        }
+
         System.out.println((failed == 0 ? "ALL PASSED" : "FAILED") + ": " + (checks - failed) + "/" + checks + " checks passed");
         if (failed > 0) {
             System.exit(1);

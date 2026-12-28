@@ -39,6 +39,7 @@
     "AbstractElementContainerScreenInvoker",
     "VaultStorageChestScreenMixin",
     "FontMixin",
+    "StringSplitterMixin",
     "EditBoxMixin",
     "NineSliceTextInputElementMixin",
     "OptionsWidgetsMixin",

@@ -125,10 +125,10 @@ public final class TermRenameRules {
         word("temples", "galleries");
         word("divine", "starbright");
         word("devil", "horned");
-        word("devils", "horned");
+        word("devils", "fiends");
         word("devilguise", "horned guise");
         word("demon", "horned");
-        word("demons", "horned");
+        word("demons", "fiends");
         word("demonic", "fiendish");
         word("smite", "thunderstrike");
         word("archon", "stormform");
@@ -162,6 +162,10 @@ public final class TermRenameRules {
         phrases.add(new PhraseRule("harness my wrath to awaken the dormant.", "use this force to awaken the dormant."));
         phrases.add(new PhraseRule("choice and predestination", "choice and chance"));
         phrases.add(new PhraseRule("you become closer to the gods!", "you earn the angels' trust!"));
+        // Exceptions: keep these phrases as written, so the single-word rules do not rename them.
+        phrases.add(new PhraseRule("devil horns", "fiend horns"));
+        phrases.add(new PhraseRule("witch hazel", "witch hazel"));
+        phrases.add(new PhraseRule("to divine", "to divine"));
 
         Map<String, List<PhraseRule>> byFirst = new HashMap<>();
         for (PhraseRule p : phrases) {
@@ -183,7 +187,8 @@ public final class TermRenameRules {
                 "dead", "shadows", "covenant", "ball", "balls",
                 "boncuğu", "boncugu", "göz", "goz", "evil",
                 "omniscient", "neither", "bends", "cherish", "dormant",
-                "predestination", "closer"
+                "predestination", "closer",
+                "horns", "hazel", "divine"
         };
         if (anchors.length != phrases.size()) {
             throw new IllegalStateException("phrase pre-check anchors out of sync");
@@ -457,6 +462,23 @@ public final class TermRenameRules {
      * article and a replaced word, and inside Botania denylisted phrases).
      */
     public static String rewrite(String text) {
+        return rewrite(text, true);
+    }
+
+    /**
+     * @param englishClient false skips the Kader shard rule, so other languages such as Dutch
+     *                      "kader" are left unchanged.
+     */
+    public static String rewrite(String text, boolean englishClient) {
+        return rewriteInternal(text, englishClient, false);
+    }
+
+    /** Rewrites only multi-word phrases, for use before line wrapping. */
+    public static String rewritePhrases(String text) {
+        return rewriteInternal(text, true, true);
+    }
+
+    private static String rewriteInternal(String text, boolean englishClient, boolean phrasesOnly) {
         if (text == null || text.length() < 3) {
             return text;
         }
@@ -464,7 +486,7 @@ public final class TermRenameRules {
             if (!mightContainTerm(text)) {
                 return text;
             }
-            List<TextEdit> edits = computeEdits(text);
+            List<TextEdit> edits = computeEdits(text, englishClient, phrasesOnly);
             if (edits.isEmpty()) {
                 return text;
             }
@@ -488,7 +510,7 @@ public final class TermRenameRules {
         if (plainLen < 3 || !mightContainTerm(plain)) {
             return text;
         }
-        List<TextEdit> edits = computeEdits(plain.toString());
+        List<TextEdit> edits = computeEdits(plain.toString(), englishClient, phrasesOnly);
         if (edits.isEmpty()) {
             return text;
         }
@@ -520,6 +542,10 @@ public final class TermRenameRules {
      * rendering styled text keep each span's own Style intact.
      */
     public static List<TextEdit> computeEdits(String plainText) {
+        return computeEdits(plainText, true, false);
+    }
+
+    public static List<TextEdit> computeEdits(String plainText, boolean englishClient, boolean phrasesOnly) {
         if (plainText == null || plainText.length() < 3 || !mightContainTerm(plainText)) {
             return List.of();
         }
@@ -564,19 +590,28 @@ public final class TermRenameRules {
                         edits.add(articleEdit);
                     }
                     String original = plainText.substring(wordStart, matchedEnd);
-                    edits.add(new TextEdit(wordStart, matchedEnd, applyCasePhrase(original, matched.replacement)));
+                    String replacement = matched.pattern.equals(matched.replacement)
+                            ? original
+                            : applyCasePhrase(original, matched.replacement);
+                    edits.add(new TextEdit(wordStart, matchedEnd, replacement));
                     i = matchedEnd;
                     continue;
                 }
             }
 
             // 2. Single-word rules.
+            if (phrasesOnly) {
+                continue;
+            }
             int wordLen = wordEnd - wordStart;
             if (wordLen < 3) {
                 continue;
             }
             WordRule rule = WORD_RULES.get(plainText, wordStart, wordEnd);
             if (rule == null) {
+                continue;
+            }
+            if (!englishClient && foldedEquals(plainText, wordStart, wordEnd, "kader")) {
                 continue;
             }
             if (rule.capitalisedOnly && !Character.isUpperCase(plainText.charAt(wordStart))) {
@@ -604,6 +639,19 @@ public final class TermRenameRules {
         }
 
         return edits == null ? List.of() : edits;
+    }
+
+
+    private static boolean foldedEquals(String text, int start, int end, String folded) {
+        if (end - start != folded.length()) {
+            return false;
+        }
+        for (int i = 0; i < folded.length(); i++) {
+            if (foldChar(text.charAt(start + i)) != folded.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isLegacyTerm(char foldedFirst) {
