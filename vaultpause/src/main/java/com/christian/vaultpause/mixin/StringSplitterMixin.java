@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  *   <li>{@code splitLines(FormattedText, ...)} is used by {@code Font.split} (expertise panel,
  *       antique collector book via TextWrap, quest screen, tooltips) and by chat through
  *       {@code ComponentRenderUtils.wrapComponents}.</li>
- *   <li>{@code splitLines(String, ...)} is used by string wrapping such as the bounty HUD.</li>
+ *   <li>{@code splitLines(String, ...)} is used by string wrapping used by Font.wordWrapHeight, UIHelper, and the bounty HUD.</li>
  * </ul>
  */
 @Mixin(value = StringSplitter.class, remap = false)
@@ -33,9 +33,10 @@ public abstract class StringSplitterMixin {
         return TermRenamer.rewritePhrasesFormattedText(text);
     }
 
-    // splitLines(String, int, Style, boolean, LinePosConsumer) -> void
+    // splitLines(String, int, Style) -> List
+    // Not m_92364_: that method reports indices into the caller's original string.
     @ModifyVariable(
-            method = "m_92364_(Ljava/lang/String;ILnet/minecraft/network/chat/Style;ZLnet/minecraft/client/StringSplitter$LinePosConsumer;)V",
+            method = "m_92432_(Ljava/lang/String;ILnet/minecraft/network/chat/Style;)Ljava/util/List;",
             at = @At("HEAD"),
             argsOnly = true,
             ordinal = 0,

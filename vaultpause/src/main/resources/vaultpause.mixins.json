@@ -40,6 +40,8 @@
     "VaultStorageChestScreenMixin",
     "FontMixin",
     "StringSplitterMixin",
+    "OptionsCanvasWrapMixin",
+    "BoardCardWrapMixin",
     "EditBoxMixin",
     "NineSliceTextInputElementMixin",
     "OptionsWidgetsMixin",

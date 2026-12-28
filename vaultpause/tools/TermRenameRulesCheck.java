@@ -341,6 +341,10 @@ public final class TermRenameRulesCheck {
             System.out.println("FAIL: phrase-only witch hazel -> [" + hazelPhraseOnly + "]");
         }
 
+        checkTrue("witch hazel emits no edit", TermRenameRules.computeEdits("Witch Hazel Train Track").isEmpty());
+        checkTrue("to divine emits no edit", TermRenameRules.computeEdits("to divine in a modest radius").isEmpty());
+        checkTrue("witch alone still edits", !TermRenameRules.computeEdits("Witch").isEmpty());
+
         System.out.println((failed == 0 ? "ALL PASSED" : "FAILED") + ": " + (checks - failed) + "/" + checks + " checks passed");
         if (failed > 0) {
             System.exit(1);

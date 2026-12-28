@@ -582,18 +582,19 @@ public final class TermRenameRules {
                     }
                 }
                 if (matched != null) {
-                    if (edits == null) {
-                        edits = new ArrayList<>(4);
+                    // Identity exceptions ("witch hazel", "to divine") are consumed so the
+                    // single-word rules do not rename them, but they emit no edit.
+                    if (!matched.pattern.equals(matched.replacement)) {
+                        if (edits == null) {
+                            edits = new ArrayList<>(4);
+                        }
+                        TextEdit articleEdit = computeArticleEdit(plainText, wordStart, matched.needsAn);
+                        if (articleEdit != null) {
+                            edits.add(articleEdit);
+                        }
+                        String original = plainText.substring(wordStart, matchedEnd);
+                        edits.add(new TextEdit(wordStart, matchedEnd, applyCasePhrase(original, matched.replacement)));
                     }
-                    TextEdit articleEdit = computeArticleEdit(plainText, wordStart, matched.needsAn);
-                    if (articleEdit != null) {
-                        edits.add(articleEdit);
-                    }
-                    String original = plainText.substring(wordStart, matchedEnd);
-                    String replacement = matched.pattern.equals(matched.replacement)
-                            ? original
-                            : applyCasePhrase(original, matched.replacement);
-                    edits.add(new TextEdit(wordStart, matchedEnd, replacement));
                     i = matchedEnd;
                     continue;
                 }
