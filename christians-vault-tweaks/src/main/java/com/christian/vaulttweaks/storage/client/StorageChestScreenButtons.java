@@ -26,12 +26,12 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 public final class StorageChestScreenButtons {
     private static final int SLOT_FILTER_BUTTON_X = 157;
-    private static final int TOP_BUTTON_Y = 3;
+    private static final int SORT_BUTTON_Y = 4;
     private static final int PIPES_SWITCH_X = 150;
     private static final int PIPES_SWITCH_NEXT_TO_SLOT_FILTER_X = 137;
     private static final int BUTTON_STRIDE = 14; // 12px button + 2px gap
-    private static final int INSERT_BUTTON_X = 158;
-    private static final int INSERT_BUTTON_ABOVE_INVENTORY = 13;
+    private static final int INSERT_BUTTON_X = 156;
+    private static final int INSERT_BUTTON_ABOVE_INVENTORY = 14;
 
     private StorageChestScreenButtons() {
     }
@@ -47,7 +47,7 @@ public final class StorageChestScreenButtons {
             int sortX = computeSortButtonX(kind, menu);
             GlyphButtonElement sortButton = new GlyphButtonElement(
                     sortX,
-                    TOP_BUTTON_Y,
+                    SORT_BUTTON_Y,
                     PixelGlyph.SORT_CATEGORY,
                     () -> {
                         if (StorageChestConfig.isGeneralChestSortEnabled()) {
@@ -91,12 +91,12 @@ public final class StorageChestScreenButtons {
         boolean hasPipesSwitch = kind.has(VaultStorageChestKind.Trait.LINKED_TO_PLAYER) && menu.doesViewerOwnChest();
         if (hasPipesSwitch) {
             int pipesSwitchX = hasSlotFilter ? PIPES_SWITCH_NEXT_TO_SLOT_FILTER_X : PIPES_SWITCH_X;
-            return pipesSwitchX - BUTTON_STRIDE; // 123 on Enigma (owned), 136 if no slot filter
+            return pipesSwitchX - BUTTON_STRIDE - 1; // 122 on Enigma (owned), 135 if no slot filter
         }
         if (hasSlotFilter) {
-            return SLOT_FILTER_BUTTON_X - BUTTON_STRIDE; // 143 on Living, Treasure, Greed, unowned Enigma
+            return SLOT_FILTER_BUTTON_X - BUTTON_STRIDE - 1; // 142 on Living, Treasure, Greed, unowned Enigma
         }
-        return SLOT_FILTER_BUTTON_X; // 157 on Hardened, Wooden, Flesh
+        return SLOT_FILTER_BUTTON_X - 1; // 156 on Hardened, Wooden, Flesh
     }
 
     private static List<Component> insertTooltip() {

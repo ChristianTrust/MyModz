@@ -4,6 +4,7 @@ import com.christian.vaulttweaks.mixin.VaultStorageChestContainerAccessor;
 import iskallia.vault.block.storage.VaultStorageChestInventory;
 import iskallia.vault.container.VaultStorageChestContainer;
 import iskallia.vault.container.oversized.OverSizedItemStack;
+import iskallia.vault.util.InventoryUtil;
 import iskallia.vault.world.data.ServerVaults;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -23,8 +26,9 @@ import java.util.Set;
  *
  * <ul>
  *   <li>Disabled inside a vault, matching Vault Hunters' MixinInventoryTransferHandler rule.</li>
- *   <li>Moves items from the player's main inventory (excluding the hotbar, slots 9..35) into the chest,
- *       preferring existing matching stacks first, then empty slots filtered for that item, and only then
+ *   <li>Plain Insert moves items from the player's main inventory (excluding the hotbar, slots 9..35).
+ *       Filtered Insert scans the same items as Vault's stash De-loot button (InventoryUtil.findAllItemsInBag).
+ *       Both prefer existing matching stacks first, then empty slots filtered for that item, and only then
  *       unfiltered empty slots.</li>
  *   <li>Never triggers Flesh's EATS_WHAT_DOES_NOT_FIT; any remainder that does not fit stays in the
  *       player's inventory.</li>
@@ -71,19 +75,20 @@ public final class GeneralStorageChestInserter {
 
         Inventory playerInv = player.getInventory();
         boolean movedAny = false;
-        for (int i = Inventory.getSelectionSize(); i < playerInv.items.size(); i++) {
-            ItemStack stackAt = playerInv.getItem(i);
-            if (stackAt.isEmpty()) {
-                continue;
-            }
-            if (filtered && !matchesSmartFilter(stackAt, existingStacks, filteredItems)) {
-                continue;
-            }
-            int beforeCount = stackAt.getCount();
-            ItemStack remainder = insertPreferringFilteredSlots(storage, stackAt);
-            if (remainder.getCount() != beforeCount) {
-                playerInv.setItem(i, remainder);
-                movedAny = true;
+        if (filtered) {
+            movedAny = insertFiltered(player, storage, existingStacks, filteredItems);
+        } else {
+            for (int i = Inventory.getSelectionSize(); i < playerInv.items.size(); i++) {
+                ItemStack stackAt = playerInv.getItem(i);
+                if (stackAt.isEmpty()) {
+                    continue;
+                }
+                int beforeCount = stackAt.getCount();
+                ItemStack remainder = insertPreferringFilteredSlots(storage, stackAt);
+                if (remainder.getCount() != beforeCount) {
+                    playerInv.setItem(i, remainder);
+                    movedAny = true;
+                }
             }
         }
 
@@ -92,6 +97,43 @@ public final class GeneralStorageChestInserter {
             player.inventoryMenu.broadcastChanges();
             menu.broadcastChanges();
             ((VaultStorageChestContainerAccessor) menu).vaulttweaks$playOrganiseSound(SoundEvents.ITEM_PICKUP);
+        }
+        return movedAny;
+    }
+
+    /**
+     * Uses the same scan as VaultStash.depositAll: main inventory and its containers, plus the contents
+     * of containers in the hotbar, offhand, and Curios. Food reserved for a backpack feeding upgrade is skipped.
+     */
+    private static boolean insertFiltered(ServerPlayer player, VaultStorageChestInventory storage,
+                                          List<ItemStack> existingStacks, Set<Item> filteredItems) {
+        boolean movedAny = false;
+        Set<InventoryUtil.ItemAccess> movedContainers =
+                Collections.newSetFromMap(new IdentityHashMap<>());
+        for (InventoryUtil.ItemAccess access : InventoryUtil.findAllItemsInBag(player)) {
+            // Vault lists a container before its contents. If the container was moved, its old accessors
+            // must not be written back, which would duplicate items.
+            InventoryUtil.ItemAccess parent = ((InventoryAccessParent) (Object) access).vaulttweaks$getParent();
+            if (parent != null && movedContainers.contains(parent)) {
+                movedContainers.add(access);
+                continue;
+            }
+            if (access.isBackpackFood()) {
+                continue;
+            }
+            ItemStack stackAt = access.getStack();
+            if (stackAt.isEmpty() || !matchesSmartFilter(stackAt, existingStacks, filteredItems)) {
+                continue;
+            }
+            int beforeCount = stackAt.getCount();
+            ItemStack remainder = insertPreferringFilteredSlots(storage, stackAt);
+            if (remainder.getCount() != beforeCount) {
+                access.setStack(remainder.isEmpty() ? ItemStack.EMPTY : remainder);
+                movedAny = true;
+                // If this item holds other items, the chest now has a copy with the original contents.
+                // Do not also extract those contents from this container.
+                movedContainers.add(access);
+            }
         }
         return movedAny;
     }
