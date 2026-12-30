@@ -29,6 +29,13 @@ public final class TermRenameRulesCheck {
         }
     }
 
+    private static void checkPhrase(String input, String expected) {
+        check(input, expected);
+        checkTrue("pre-check " + input, TermRenameRules.mightContainTerm(input));
+        String phrases = TermRenameRules.rewritePhrases(input);
+        checkTrue("phrase-only [" + input + "] -> [" + phrases + "]", expected.equals(phrases));
+    }
+
     private static String show(String s) {
         return s == null ? "null" : s.replace("\u00A7", "<S>");
     }
@@ -378,7 +385,7 @@ public final class TermRenameRulesCheck {
         check("Idona's Altar", "Idona's Beacon");
         check("IDONA'S ALTAR", "IDONA'S BEACON");
         check("Idona Altar's reward", "Idona Beacon's reward");
-        check("Idona God Altar", "Idona Angel Beacon");
+        check("Idona God Altar", "Idona Beacon");
         check("Tenos Altar", "Tenos Beacon");
         check("Tenos Altars", "Tenos Beacons");
         check("tenos altar", "tenos beacon");
@@ -390,7 +397,7 @@ public final class TermRenameRulesCheck {
         check("Tenos's Altar", "Tenos's Beacon");
         check("TENOS'S ALTAR", "TENOS'S BEACON");
         check("Tenos Altar's reward", "Tenos Beacon's reward");
-        check("Tenos God Altar", "Tenos Angel Beacon");
+        check("Tenos God Altar", "Tenos Beacon");
         check("Velara Altar", "Velara Beacon");
         check("Velara Altars", "Velara Beacons");
         check("velara altar", "velara beacon");
@@ -402,7 +409,7 @@ public final class TermRenameRulesCheck {
         check("Velara's Altar", "Velara's Beacon");
         check("VELARA'S ALTAR", "VELARA'S BEACON");
         check("Velara Altar's reward", "Velara Beacon's reward");
-        check("Velara God Altar", "Velara Angel Beacon");
+        check("Velara God Altar", "Velara Beacon");
         check("Wendarr Altar", "Wendarr Beacon");
         check("Wendarr Altars", "Wendarr Beacons");
         check("wendarr altar", "wendarr beacon");
@@ -414,7 +421,7 @@ public final class TermRenameRulesCheck {
         check("Wendarr's Altar", "Wendarr's Beacon");
         check("WENDARR'S ALTAR", "WENDARR'S BEACON");
         check("Wendarr Altar's reward", "Wendarr Beacon's reward");
-        check("Wendarr God Altar", "Wendarr Angel Beacon");
+        check("Wendarr God Altar", "Wendarr Beacon");
         // Article correction for the named variants
         check("a Idona Altar", "an Idona Beacon");
         check("an Tenos Altar", "a Tenos Beacon");
@@ -537,6 +544,172 @@ public final class TermRenameRulesCheck {
         check("Beacon", "Beacon");
         check("a Beacon", "a Beacon");
         check("Beacon and God Altar", "Beacon and Angel Beacon");
+        // Angel Beacon: plurals, possessives, curly apostrophes, and longer named phrases
+        String[] angelNames = {"Idona", "Tenos", "Velara", "Wendarr"};
+        for (String name : angelNames) {
+            String lowerName = name.toLowerCase(java.util.Locale.ROOT);
+            for (String ap : new String[] {"'", "\u2019"}) {
+                checkPhrase(name + ap + "s Altar", name + ap + "s Beacon");
+                checkPhrase(lowerName + ap + "s altar", lowerName + ap + "s beacon");
+                for (String owner : new String[] {name + ap + "s", name + ap}) {
+                    checkPhrase(owner + " Altar", owner + " Beacon");
+                    checkPhrase(owner + " altar", owner + " beacon");
+                    checkPhrase(owner + " altars", owner + " beacons");
+                    checkPhrase(owner + " Altars", owner + " Beacons");
+                    checkPhrase(owner + " Altars" + ap, owner + " Beacons" + ap);
+                    checkPhrase(owner + " Altar" + ap + "s reward", owner + " Beacon" + ap + "s reward");
+                    String lo = owner.toLowerCase(java.util.Locale.ROOT);
+                    String up = owner.toUpperCase(java.util.Locale.ROOT);
+                    checkPhrase(lo + " altars", lo + " beacons");
+                    checkPhrase(up + " ALTAR", up + " BEACON");
+                    checkPhrase(up + " ALTARS", up + " BEACONS");
+                    checkPhrase(owner + " God Altar", owner + " Beacon");
+                    checkPhrase(owner + " God Altars", owner + " Beacons");
+                }
+            }
+            checkPhrase(name + " God Altar", name + " Beacon");
+            checkPhrase(name + " God Altars", name + " Beacons");
+            checkPhrase(lowerName + " god altar", lowerName + " beacon");
+            checkPhrase(lowerName + " god altars", lowerName + " beacons");
+            checkPhrase(name.toUpperCase(java.util.Locale.ROOT) + " GOD ALTARS",
+                    name.toUpperCase(java.util.Locale.ROOT) + " BEACONS");
+            // Negative and boundary cases
+            check("X" + name + " God Altars", "X" + name + " Angel Beacons");
+            check(name + " God Altarstone", name + " Angel Altarstone");
+            check(name + "\u2019s Altarstone", name + "\u2019s Altarstone");
+            check(name + "\u2019s Keystone", name + "\u2019s Keystone");
+            check(name + "\u2019sx altars", name + "\u2019sx nexuses");
+            check(name + ", God Altars", name + ", Angel Beacons");
+            check("\u2018" + name + " Altar\u2019", "\u2018" + name + " Beacon\u2019");
+        }
+        for (String ap : new String[] {"'", "\u2019"}) {
+            String[][] godForms = {
+                {"God's Altar", "Angel's Beacon"},
+                {"god's altar", "angel's beacon"},
+                {"GOD'S ALTAR", "ANGEL'S BEACON"},
+                {"God's Altars", "Angel's Beacons"},
+                {"god's altars", "angel's beacons"},
+                {"GOD'S ALTARS", "ANGEL'S BEACONS"},
+                {"God's altar", "Angel's beacon"},
+                {"God's Altar's reward", "Angel's Beacon's reward"},
+                {"God's Altars' rewards", "Angel's Beacons' rewards"},
+                {"Gods' Altar", "Angels' Beacon"},
+                {"gods' altar", "angels' beacon"},
+                {"Gods' Altars", "Angels' Beacons"},
+                {"gods' altars", "angels' beacons"},
+                {"GODS' ALTARS", "ANGELS' BEACONS"},
+                {"God Altars", "Angel Beacons"},
+                {"a God's Altar", "an Angel's Beacon"},
+                {"Complete a god's altars", "Complete an angel's beacons"},
+                // General possessives keep the apostrophe and remain word boundaries
+                {"God's Blessing", "Angel's Blessing"},
+                {"Gods' Favors", "Angels' Favors"},
+                {"Altar's Flame", "Nexus's Flame"},
+                {"Idol's Power", "Token's Power"},
+                {"Sorcerer's", "Mana Mage's"},
+                {"Witches'", "Arcanists'"},
+                {"Army of the Dead's", "Bone Brigade's"},
+                {"Crystal Ball's", "Mana Orb's"},
+                {"'God' and 'Altar'", "'Angel' and 'Nexus'"},
+                {"Godaxe's power", "Godaxe's power"},
+                {"Demigod's Altar", "Demigod's Nexus"},
+                {"We don't need gods here.", "We don't need gods here."},
+                {"WE DON'T NEED GODS here.", "WE DON'T NEED GODS here."},
+                {"Trickster God's", "Trickster God's"}
+            };
+            for (String[] pair : godForms) {
+                String input = pair[0].replace("'", ap);
+                String expected = pair[1].replace("'", ap);
+                check(input, expected);
+                checkTrue("pre-check or unchanged possessive " + input,
+                        TermRenameRules.mightContainTerm(input));
+            }
+        }
+        checkPhrase("Gods Altars", "Angels Beacons");
+        checkPhrase("Gods Altar", "Angels Beacon");
+        checkPhrase("gods altars", "angels beacons");
+        checkPhrase("GODS ALTAR", "ANGELS BEACON");
+        check("Goddess's Altars", "Goddess's Nexuses");
+        check("God's Divine Altar", "Angel's Starbright Nexus");
+        check("God's Runic Altar", "Angel's Runic Altar");
+        check("\u00A7aIdona\u2019s\u00A7r Altars", "\u00A7a\u00A7rIdona\u2019s Beacons");
+
+        // Patchouli commands, resource locations, and paths are never rewritten
+        check("$(l:the_vault/altars)Vault God Altars$()", "$(l:the_vault/altars)Vault Angel Beacons$()");
+        check("$(l:the_vault/vault_god_altars)$(l)Vault God Altars$().",
+              "$(l:the_vault/vault_god_altars)$(l)Vault Angel Beacons$().");
+        check("$(l)Altar$()", "$(l)Nexus$()");
+        check("Altar$(), God$()", "Nexus$(), Angel$()");
+        check("$(br2)God Altars$(br)Temple", "$(br2)Angel Beacons$(br)Gallery");
+        check("$(t:God Altars)Idona's Altars$(/t)", "$(t:God Altars)Idona's Beacons$(/t)");
+        check("$(unknown altar God)God Altars", "$(unknown altar God)Angel Beacons");
+        check("$(k:altar) and $(l:https://example.com/altar#god)Temple$(/l)",
+              "$(k:altar) and $(l:https://example.com/altar#god)Gallery$(/l)");
+        check("a $(l:god)God Altar", "a $(l:god)Angel Beacon");
+        check("$(a) God", "$(a) Angel");
+        check("$(a )God", "$(a )Angel");
+        check("$(a  ) Temple", "$(a  ) Gallery");
+        check("$an God", "$an Angel");
+        check("Price $5 for a God Altar", "Price $5 for an Angel Beacon");
+        check("Altar $(l:the_vault/altars", "Nexus $(l:the_vault/altars");
+        check("$(l:God Altars", "$(l:God Altars");
+        check("\u00A7a$\u00A7r(l:altar) God Altar$()", "\u00A7a$\u00A7r(l:altar) Angel Beacon$()");
+
+        String[] protectedTokens = {
+            "the_vault:god_altar",
+            "the_vault:altar",
+            "THE_VAULT:GOD",
+            "minecraft:witch",
+            "the_vault:gear/focus/grimoire",
+            "the_vault:card/icon/necromancy#altar",
+            "#the_vault:altars",
+            "the_vault:gate_lock",
+            "temple:stone",
+            "altar-stone/god",
+            "god-altar:stone",
+            "config/the_vault/gen/1.0/palettes/gate_lock/gods.json",
+            "the_vault/altars",
+            "/altar",
+            "/-altar",
+            "altar/",
+            "config\\the_vault\\temple.json",
+            "https://example.com/altar?item=god&other=temple",
+            "l:altar",
+            ":altars"
+        };
+        for (String token : protectedTokens) {
+            check(token, token);
+            check("God Altar (" + token + "), Temple.", "Angel Beacon (" + token + "), Gallery.");
+            check("$(l)" + token + "$() Altar", "$(l)" + token + "$() Nexus");
+            checkTrue("phrase-only protected " + token, TermRenameRules.rewritePhrases(token).equals(token));
+            checkTrue("formatted edits protected " + token, TermRenameRules.computeEdits(token).isEmpty());
+        }
+        check("God Altar/path", "Angel Altar/path");
+        check("God Altar:path", "Angel Altar:path");
+        check("Idona's Altars-old/path", "Idona's Altars-old/path");
+        check("Idona God Altars:vault", "Idona Angel Altars:vault");
+        check("$(God Altars Idol Temple) Idona God Altars", "$(God Altars Idol Temple) Idona Beacons");
+        checkTrue("phrase-only command", "$(God Altars) Angel Beacons"
+                .equals(TermRenameRules.rewritePhrases("$(God Altars) God Altars")));
+        checkTrue("formatted edits command", TermRenameRules.computeEdits("$(God Altars)").isEmpty());
+        check("x/a God", "x/a Angel");
+        check("x/a God Altar", "x/a Angel Beacon");
+        check("x/an Temple", "x/an Gallery");
+        check("x/an Idol", "x/an Token");
+
+        // Ordinary punctuation and surrounding text still rename
+        check("God Altar: open", "Angel Beacon: open");
+        check("God Altar:", "Angel Beacon:");
+        check("(Altar:) (Temple)", "(Nexus:) (Gallery)");
+        check("Altar / Temple", "Nexus / Gallery");
+        check("Altar. Temple?", "Nexus. Gallery?");
+        check("Altar-Temple", "Nexus-Gallery");
+        check("{id:altar}", "{id:altar}");
+        check("\"the_vault:temple\", \"Temple\"", "\"the_vault:temple\", \"Gallery\"");
+        check("<gray>a <#d80000>Idona God Altar<gray>.", "<gray>a <#d80000>Idona Beacon<gray>.");
+        check("an Idona God Altar", "an Idona Beacon");
+        check("a Idona God Altar", "an Idona Beacon");
+
         System.out.println((failed == 0 ? "ALL PASSED" : "FAILED") + ": " + (checks - failed) + "/" + checks + " checks passed");
         if (failed > 0) {
             System.exit(1);

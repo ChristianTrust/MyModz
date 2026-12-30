@@ -182,6 +182,27 @@ public final class TermRenameRules {
         phrases.add(new PhraseRule("witch hazel", "witch hazel"));
         phrases.add(new PhraseRule("to divine", "to divine"));
 
+        // Further beacon forms. All end in "altar" or "altars", which anchors their pre-check.
+        int originalPhraseCount = phrases.size();
+        for (String suffix : new String[] {"", "s"}) {
+            String altar = "altar" + suffix;
+            String beacon = "beacon" + suffix;
+            phrases.add(new PhraseRule("god's " + altar, "angel's " + beacon));
+            phrases.add(new PhraseRule("gods' " + altar, "angels' " + beacon));
+            phrases.add(new PhraseRule("gods " + altar, "angels " + beacon));
+            for (String name : new String[] {"idona", "tenos", "velara", "wendarr"}) {
+                // Longer named phrases win over the two-word "god altar".
+                phrases.add(new PhraseRule(name + " god " + altar, name + " " + beacon));
+                for (String owner : new String[] {name + "'s", name + "'"}) {
+                    String phrase = owner + " " + altar;
+                    if (!suffix.isEmpty() || owner.equals(name + "'")) {
+                        phrases.add(new PhraseRule(phrase, owner + " " + beacon));
+                    }
+                    phrases.add(new PhraseRule(owner + " god " + altar, owner + " " + beacon));
+                }
+            }
+        }
+
         Map<String, List<PhraseRule>> byFirst = new HashMap<>();
         for (PhraseRule p : phrases) {
             // The scanner looks up only the first word, without a possessive suffix such as 's.
@@ -212,11 +233,12 @@ public final class TermRenameRules {
                 "altar", "altars", "altar", "altars", "altar", "altar", "altars", "altar", "altar", "altars", "altar", "altar", "altars", "altar",
                 "horns", "hazel", "divine"
         };
-        if (anchors.length != phrases.size()) {
+        if (anchors.length != originalPhraseCount) {
             throw new IllegalStateException("phrase pre-check anchors out of sync");
         }
-        for (int a = 0; a < anchors.length; a++) {
-            String anchor = fold(anchors[a]);
+        for (int a = 0; a < phrases.size(); a++) {
+            String[] words = phrases.get(a).words;
+            String anchor = fold(a < anchors.length ? anchors[a] : words[words.length - 1]);
             if (!containsWord(phrases.get(a).pattern, anchor)) {
                 throw new IllegalStateException("pre-check anchor is not a word of its phrase");
             }
@@ -575,9 +597,23 @@ public final class TermRenameRules {
         int[] deniedSpans = null; // lazy-initialized pairs [start0, end0, start1, end1, ...]
 
         List<TextEdit> edits = null;
+        // End of an already inspected token that is ordinary text; avoids rescanning it.
+        int ordinaryTokenEnd = 0;
+        int protectedStart = -1;
+        int protectedEnd = -1;
         int i = 0;
         while (i < len) {
-            if (!isWordChar(plainText.charAt(i))) {
+            char current = plainText.charAt(i);
+            if (!isWordChar(current)) {
+                // Patchouli commands: $( ... ), up to the first closing parenthesis.
+                if (current == '$' && i + 1 < len && plainText.charAt(i + 1) == '(') {
+                    int close = plainText.indexOf(')', i + 2);
+                    protectedStart = i;
+                    // An unterminated command (for example a cut-off line) protects the rest of the text.
+                    i = close < 0 ? len : close + 1;
+                    protectedEnd = i;
+                    continue;
+                }
                 i++;
                 continue;
             }
@@ -590,6 +626,24 @@ public final class TermRenameRules {
             if (!startBoundary) {
                 continue;
             }
+            if (wordStart >= ordinaryTokenEnd) {
+                boolean extendsBack = wordStart > 0 && isIdentifierChar(plainText.charAt(wordStart - 1));
+                boolean extendsForward = wordEnd < len && isIdentifierChar(plainText.charAt(wordEnd));
+                if (extendsBack || extendsForward) {
+                    int tokenStart = wordStart;
+                    while (tokenStart > 0 && isIdentifierChar(plainText.charAt(tokenStart - 1))) {
+                        tokenStart--;
+                    }
+                    int tokenEnd = identifierEnd(plainText, wordEnd);
+                    if (isProtectedIdentifier(plainText, tokenStart, tokenEnd)) {
+                        protectedStart = tokenStart;
+                        protectedEnd = tokenEnd;
+                        i = tokenEnd;
+                        continue;
+                    }
+                    ordinaryTokenEnd = tokenEnd;
+                }
+            }
             // 1. Multi-word phrases / lore lines starting at this word (longest first).
             PhraseRule[] candidates = PHRASE_RULES.get(plainText, wordStart, wordEnd);
             if (candidates != null) {
@@ -597,6 +651,9 @@ public final class TermRenameRules {
                 int matchedEnd = -1;
                 for (PhraseRule p : candidates) {
                     int end = matchPhrase(plainText, wordStart, p);
+                    if (end > 0 && endsInProtectedIdentifier(plainText, wordStart, end)) {
+                        end = -1;
+                    }
                     if (end > 0) {
                         matched = p;
                         matchedEnd = end;
@@ -611,11 +668,15 @@ public final class TermRenameRules {
                             edits = new ArrayList<>(4);
                         }
                         TextEdit articleEdit = computeArticleEdit(plainText, wordStart, matched.needsAn);
-                        if (articleEdit != null) {
+                        if (articleEdit != null && !overlapsProtected(articleEdit, protectedStart, protectedEnd)) {
                             edits.add(articleEdit);
                         }
                         String original = plainText.substring(wordStart, matchedEnd);
-                        edits.add(new TextEdit(wordStart, matchedEnd, applyCasePhrase(original, matched.replacement)));
+                        String replacement = applyCasePhrase(original, matched.replacement);
+                        if (matched.replacement.indexOf('\'') >= 0 && original.indexOf('\u2019') >= 0) {
+                            replacement = replacement.replace('\'', '\u2019');
+                        }
+                        edits.add(new TextEdit(wordStart, matchedEnd, replacement));
                     }
                     i = matchedEnd;
                     continue;
@@ -654,7 +715,7 @@ public final class TermRenameRules {
                 edits = new ArrayList<>(4);
             }
             TextEdit articleEdit = computeArticleEdit(plainText, wordStart, rule.needsAn);
-            if (articleEdit != null) {
+            if (articleEdit != null && !overlapsProtected(articleEdit, protectedStart, protectedEnd)) {
                 edits.add(articleEdit);
             }
             String originalWord = plainText.substring(wordStart, wordEnd);
@@ -675,6 +736,79 @@ public final class TermRenameRules {
             }
         }
         return true;
+    }
+
+    /** Characters that can occur together in a resource location, path, or URL. */
+    private static boolean isIdentifierChar(char c) {
+        if (isWordChar(c)) {
+            return true;
+        }
+        switch (c) {
+            case '-': case '.': case '/': case '\\': case ':': case '#':
+            case '?': case '=': case '&': case '%': case '+': case '~': case '@':
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static int identifierEnd(String text, int from) {
+        int end = from;
+        while (end < text.length() && isIdentifierChar(text.charAt(end))) {
+            end++;
+        }
+        return end;
+    }
+
+    /**
+     * A slash or backslash marks a path. A colon marks a resource location only when it joins
+     * what follows; a trailing colon such as "Totem:" or "Totem: Wrath" is ordinary punctuation.
+     */
+    private static boolean isProtectedIdentifier(String text, int start, int end) {
+        for (int k = start; k < end; k++) {
+            char c = text.charAt(k);
+            if (c == '/' || c == '\\') {
+                return true;
+            }
+            if (c == ':' && k + 1 < end) {
+                char n = text.charAt(k + 1);
+                if (isWordChar(n) || n == '/' || n == '\\' || n == ':' || n == '#' || n == '-') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** A phrase such as "God Altar" must not match the beginning of "God Altar/path" or "God Altar:path". */
+    private static boolean endsInProtectedIdentifier(String text, int wordStart, int end) {
+        int last = end - 1;
+        if (last < wordStart || !isIdentifierChar(text.charAt(last))) {
+            return false;
+        }
+        boolean continues = end < text.length() && isIdentifierChar(text.charAt(end));
+        // Only the final token can be an identifier here: the phrase's starting token was
+        // already checked, and phrases contain no slashes or colons.
+        int start = last;
+        if (!continues && isWordChar(text.charAt(last))) {
+            // The phrase ends at the end of its last word. Check only if that word is
+            // preceded within the same token by identifier punctuation.
+            while (start > wordStart && isWordChar(text.charAt(start - 1))) {
+                start--;
+            }
+            if (start == wordStart || !isIdentifierChar(text.charAt(start - 1))) {
+                return false;
+            }
+        }
+        while (start > 0 && isIdentifierChar(text.charAt(start - 1))) {
+            start--;
+        }
+        int tokenEnd = identifierEnd(text, end);
+        return isProtectedIdentifier(text, start, tokenEnd);
+    }
+
+    private static boolean overlapsProtected(TextEdit edit, int start, int end) {
+        return start >= 0 && edit.start() < end && edit.end() > start;
     }
 
     private static boolean isLegacyTerm(char foldedFirst) {
@@ -703,7 +837,11 @@ public final class TermRenameRules {
                 pi++;
                 continue;
             }
-            if (ti >= len || foldChar(text.charAt(ti)) != pc) {
+            if (ti >= len) {
+                return -1;
+            }
+            char tc = text.charAt(ti);
+            if (foldChar(tc) != pc && !(pc == '\'' && tc == '\u2019')) {
                 return -1;
             }
             ti++;
@@ -911,6 +1049,10 @@ public final class TermRenameRules {
 
     private static int[] findDeniedSpans(String text) {
         String lower = asciiLower(text);
+        if (lower.indexOf('\u2019') >= 0) {
+            // Same length, so the resulting span indices remain valid.
+            lower = lower.replace('\u2019', '\'');
+        }
         List<Integer> spans = null;
         for (String phrase : BOTANIA_DENYLIST) {
             int idx = lower.indexOf(phrase);
