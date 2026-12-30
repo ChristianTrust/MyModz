@@ -162,6 +162,21 @@ public final class TermRenameRules {
         phrases.add(new PhraseRule("harness my wrath to awaken the dormant.", "use this force to awaken the dormant."));
         phrases.add(new PhraseRule("choice and predestination", "choice and chance"));
         phrases.add(new PhraseRule("you become closer to the gods!", "you earn the angels' trust!"));
+        // Vault god-challenge altar and its god-specific variants (same GodAltarBlock)
+        phrases.add(new PhraseRule("god altar", "angel beacon"));
+        phrases.add(new PhraseRule("god altars", "angel beacons"));
+        phrases.add(new PhraseRule("idona altar", "idona beacon"));
+        phrases.add(new PhraseRule("idona altars", "idona beacons"));
+        phrases.add(new PhraseRule("idona's altar", "idona's beacon"));
+        phrases.add(new PhraseRule("tenos altar", "tenos beacon"));
+        phrases.add(new PhraseRule("tenos altars", "tenos beacons"));
+        phrases.add(new PhraseRule("tenos's altar", "tenos's beacon"));
+        phrases.add(new PhraseRule("velara altar", "velara beacon"));
+        phrases.add(new PhraseRule("velara altars", "velara beacons"));
+        phrases.add(new PhraseRule("velara's altar", "velara's beacon"));
+        phrases.add(new PhraseRule("wendarr altar", "wendarr beacon"));
+        phrases.add(new PhraseRule("wendarr altars", "wendarr beacons"));
+        phrases.add(new PhraseRule("wendarr's altar", "wendarr's beacon"));
         // Exceptions: keep these phrases as written, so the single-word rules do not rename them.
         phrases.add(new PhraseRule("devil horns", "fiend horns"));
         phrases.add(new PhraseRule("witch hazel", "witch hazel"));
@@ -169,7 +184,13 @@ public final class TermRenameRules {
 
         Map<String, List<PhraseRule>> byFirst = new HashMap<>();
         for (PhraseRule p : phrases) {
-            byFirst.computeIfAbsent(p.words[0], k -> new ArrayList<>()).add(p);
+            // The scanner looks up only the first word, without a possessive suffix such as 's.
+            String first = p.words[0];
+            int end = 0;
+            while (end < first.length() && isWordChar(first.charAt(end))) {
+                end++;
+            }
+            byFirst.computeIfAbsent(first.substring(0, end), k -> new ArrayList<>()).add(p);
         }
         for (Map.Entry<String, List<PhraseRule>> e : byFirst.entrySet()) {
             List<PhraseRule> list = e.getValue();
@@ -188,6 +209,7 @@ public final class TermRenameRules {
                 "boncuğu", "boncugu", "göz", "goz", "evil",
                 "omniscient", "neither", "bends", "cherish", "dormant",
                 "predestination", "closer",
+                "altar", "altars", "altar", "altars", "altar", "altar", "altars", "altar", "altar", "altars", "altar", "altar", "altars", "altar",
                 "horns", "hazel", "divine"
         };
         if (anchors.length != phrases.size()) {

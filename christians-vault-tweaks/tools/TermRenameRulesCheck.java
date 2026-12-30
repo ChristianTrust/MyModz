@@ -48,7 +48,7 @@ public final class TermRenameRulesCheck {
         check("Vault Altars", "Vault Nexuses");
         check("ALTAR", "NEXUS");
         check("ALTARS", "NEXUSES");
-        check("God Altar", "Angel Nexus");
+        check("God Altar", "Angel Beacon");
         check("gOd", "angel");
 
         // Possessives
@@ -124,7 +124,7 @@ public final class TermRenameRulesCheck {
 
         // JEI lowercase display names
         check("vault altar", "vault nexus");
-        check("god altar", "angel nexus");
+        check("god altar", "angel beacon");
         check("idol of benevolence", "token of benevolence");
 
         // Unicode whose Locale.ROOT lowercase changes length (U+0130) must not misalign indices
@@ -346,6 +346,197 @@ public final class TermRenameRulesCheck {
         checkTrue("to divine emits no edit", TermRenameRules.computeEdits("to divine in a modest radius").isEmpty());
         checkTrue("witch alone still edits", !TermRenameRules.computeEdits("Witch").isEmpty());
 
+
+        // God-challenge altar -> Angel Beacon
+        check("God Altar", "Angel Beacon");
+        check("God Altars", "Angel Beacons");
+        check("god altar", "angel beacon");
+        check("god altars", "angel beacons");
+        check("GOD ALTAR", "ANGEL BEACON");
+        check("GOD ALTARS", "ANGEL BEACONS");
+        check("God altars", "Angel beacons");
+        check("Vault God Altars", "Vault Angel Beacons");
+        check("Non Completed God Altar", "Non Completed Angel Beacon");
+        check("God Altar's reward", "Angel Beacon's reward");
+        check("God Altars' rewards", "Angel Beacons' rewards");
+        check("Complete a God Altar", "Complete an Angel Beacon");
+        check("A God Altar", "An Angel Beacon");
+        check("A GOD ALTAR", "AN ANGEL BEACON");
+        check("an god altar", "an angel beacon");
+        check("an God Altar", "an Angel Beacon");
+        check("a god altar", "an angel beacon");
+        check("God  Altars", "Angel Beacons");
+        check("God\nAltar", "Angel Beacon");
+        check("Idona Altar", "Idona Beacon");
+        check("Idona Altars", "Idona Beacons");
+        check("idona altar", "idona beacon");
+        check("idona altars", "idona beacons");
+        check("IDONA ALTAR", "IDONA BEACON");
+        check("IDONA ALTARS", "IDONA BEACONS");
+        check("Idona's altar", "Idona's beacon");
+        check("idona's altar", "idona's beacon");
+        check("Idona's Altar", "Idona's Beacon");
+        check("IDONA'S ALTAR", "IDONA'S BEACON");
+        check("Idona Altar's reward", "Idona Beacon's reward");
+        check("Idona God Altar", "Idona Angel Beacon");
+        check("Tenos Altar", "Tenos Beacon");
+        check("Tenos Altars", "Tenos Beacons");
+        check("tenos altar", "tenos beacon");
+        check("tenos altars", "tenos beacons");
+        check("TENOS ALTAR", "TENOS BEACON");
+        check("TENOS ALTARS", "TENOS BEACONS");
+        check("Tenos's altar", "Tenos's beacon");
+        check("tenos's altar", "tenos's beacon");
+        check("Tenos's Altar", "Tenos's Beacon");
+        check("TENOS'S ALTAR", "TENOS'S BEACON");
+        check("Tenos Altar's reward", "Tenos Beacon's reward");
+        check("Tenos God Altar", "Tenos Angel Beacon");
+        check("Velara Altar", "Velara Beacon");
+        check("Velara Altars", "Velara Beacons");
+        check("velara altar", "velara beacon");
+        check("velara altars", "velara beacons");
+        check("VELARA ALTAR", "VELARA BEACON");
+        check("VELARA ALTARS", "VELARA BEACONS");
+        check("Velara's altar", "Velara's beacon");
+        check("velara's altar", "velara's beacon");
+        check("Velara's Altar", "Velara's Beacon");
+        check("VELARA'S ALTAR", "VELARA'S BEACON");
+        check("Velara Altar's reward", "Velara Beacon's reward");
+        check("Velara God Altar", "Velara Angel Beacon");
+        check("Wendarr Altar", "Wendarr Beacon");
+        check("Wendarr Altars", "Wendarr Beacons");
+        check("wendarr altar", "wendarr beacon");
+        check("wendarr altars", "wendarr beacons");
+        check("WENDARR ALTAR", "WENDARR BEACON");
+        check("WENDARR ALTARS", "WENDARR BEACONS");
+        check("Wendarr's altar", "Wendarr's beacon");
+        check("wendarr's altar", "wendarr's beacon");
+        check("Wendarr's Altar", "Wendarr's Beacon");
+        check("WENDARR'S ALTAR", "WENDARR'S BEACON");
+        check("Wendarr Altar's reward", "Wendarr Beacon's reward");
+        check("Wendarr God Altar", "Wendarr Angel Beacon");
+        // Article correction for the named variants
+        check("a Idona Altar", "an Idona Beacon");
+        check("an Tenos Altar", "a Tenos Beacon");
+        check("a Velara Altar", "a Velara Beacon");
+        check("a Idona's altar", "an Idona's beacon");
+        check("an Wendarr's altar", "a Wendarr's beacon");
+        // Pre-check and phrase-only rewriting before wrapping
+        String[] godAltarInputs = {
+            "God Altar",
+            "God Altars",
+            "god altar",
+            "god altars",
+            "GOD ALTAR",
+            "GOD ALTARS",
+            "God altars",
+            "Vault God Altars",
+            "Non Completed God Altar",
+            "God Altar's reward",
+            "God Altars' rewards",
+            "Complete a God Altar",
+            "A God Altar",
+            "A GOD ALTAR",
+            "an god altar",
+            "an God Altar",
+            "a god altar",
+            "God  Altars",
+            "God\nAltar",
+            "Idona Altar",
+            "Idona Altars",
+            "idona altar",
+            "idona altars",
+            "IDONA ALTAR",
+            "IDONA ALTARS",
+            "Idona's altar",
+            "idona's altar",
+            "Idona's Altar",
+            "IDONA'S ALTAR",
+            "Idona Altar's reward",
+            "Idona God Altar",
+            "Tenos Altar",
+            "Tenos Altars",
+            "tenos altar",
+            "tenos altars",
+            "TENOS ALTAR",
+            "TENOS ALTARS",
+            "Tenos's altar",
+            "tenos's altar",
+            "Tenos's Altar",
+            "TENOS'S ALTAR",
+            "Tenos Altar's reward",
+            "Tenos God Altar",
+            "Velara Altar",
+            "Velara Altars",
+            "velara altar",
+            "velara altars",
+            "VELARA ALTAR",
+            "VELARA ALTARS",
+            "Velara's altar",
+            "velara's altar",
+            "Velara's Altar",
+            "VELARA'S ALTAR",
+            "Velara Altar's reward",
+            "Velara God Altar",
+            "Wendarr Altar",
+            "Wendarr Altars",
+            "wendarr altar",
+            "wendarr altars",
+            "WENDARR ALTAR",
+            "WENDARR ALTARS",
+            "Wendarr's altar",
+            "wendarr's altar",
+            "Wendarr's Altar",
+            "WENDARR'S ALTAR",
+            "Wendarr Altar's reward",
+            "Wendarr God Altar",
+        };
+        for (String input : godAltarInputs) {
+            checkTrue("pre-check " + input, TermRenameRules.mightContainTerm(input));
+            checkTrue("phrase-only " + input,
+                    TermRenameRules.rewritePhrases(input).equals(TermRenameRules.rewrite(input)));
+            String rewritten = TermRenameRules.rewrite(input);
+            check(TermRenameRules.rewrite(rewritten), rewritten);
+        }
+        checkTrue("phrase-only God Altar leaves Skill Altar for draw time",
+                "Angel Beacon and Skill Altar".equals(TermRenameRules.rewritePhrases("God Altar and Skill Altar")));
+        // JEI indexes lowercase display names and renamed aliases
+        String jeiGodAltar = TermRenameRules.rewrite("god altar");
+        check(jeiGodAltar, "angel beacon");
+        checkTrue("JEI partial beacon", jeiGodAltar.toLowerCase(java.util.Locale.ROOT).contains("beacon"));
+        checkTrue("JEI partial beac", jeiGodAltar.toLowerCase(java.util.Locale.ROOT).contains("beac"));
+        checkTrue("JEI idona beacon", TermRenameRules.rewrite("idona altar").contains("beacon"));
+        checkTrue("JEI tenos beacon", TermRenameRules.rewrite("tenos altar").contains("beacon"));
+        checkTrue("JEI velara beacon", TermRenameRules.rewrite("velara altar").contains("beacon"));
+        checkTrue("JEI wendarr beacon", TermRenameRules.rewrite("wendarr altar").contains("beacon"));
+        // Other altars and vanilla Beacon keep their previous behavior
+        check("Skill Altar", "Skill Nexus");
+        check("Skill Altars", "Skill Nexuses");
+        check("Vault Altar", "Vault Nexus");
+        check("Vault Altars", "Vault Nexuses");
+        check("Vault Greed Altar", "Vault Greed Nexus");
+        check("Divine Altar", "Starbright Nexus");
+        check("Divine Altars", "Starbright Nexuses");
+        check("Imbuement Altar", "Imbuement Nexus");
+        check("Enhancement Altars", "Enhancement Nexuses");
+        check("Scavenger Altar", "Scavenger Nexus");
+        check("Reclamation Altar", "Reclamation Nexus");
+        check("Rune Altar", "Rune Nexus");
+        check("Altar Chest", "Nexus Chest");
+        check("When completing an altar", "When completing a nexus");
+        check("Runic Altar", "Runic Altar");
+        check("Runic Altars and God Altars", "Runic Altars and Angel Beacons");
+        check("Place it upon the altar. God Altar", "Place it upon the altar. Angel Beacon");
+        check("Realm of the Gods", "Realm of the Gods");
+        check("God, Altar", "Angel, Nexus");
+        check("God Altarstone", "Angel Altarstone");
+        check("Demigod Altar", "Demigod Nexus");
+        check("Idona's Idol", "Idona's Token");
+        check("the_vault:god_altar", "the_vault:god_altar");
+        check("block.the_vault.god_altar", "block.the_vault.god_altar");
+        check("Beacon", "Beacon");
+        check("a Beacon", "a Beacon");
+        check("Beacon and God Altar", "Beacon and Angel Beacon");
         System.out.println((failed == 0 ? "ALL PASSED" : "FAILED") + ": " + (checks - failed) + "/" + checks + " checks passed");
         if (failed > 0) {
             System.exit(1);
