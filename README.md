@@ -30,6 +30,8 @@ Stop the server and run `update-christians-vault-tweaks.sh`. The script queries 
 - Otherwise, it downloads the jar to a temporary file and moves it into `$HOME/minecraft-server/mods/`. Only after that succeeds does it delete the other `christians-vault-tweaks-*.jar` files and the unversioned jar from releases published under the mod's previous name.
 - If the release lookup or the download fails, the script exits with an error and leaves the existing jars untouched.
 
+The script is in [`scripts/update-christians-vault-tweaks.sh`](scripts/update-christians-vault-tweaks.sh).
+
 Start the server again after updating.
 
 ## Upgrading from version 1.1.0 or earlier
