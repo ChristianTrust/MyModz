@@ -24,6 +24,14 @@ Adds server-side **Sort** and **Insert** to the seven general Vault Storage Ches
 - **Insert button:** Styled like Gilded/Ornate's Deposit All and placed 2 pixels left and 1 pixel above that button, above the player inventory label. Plain Insert moves items from the player's main inventory (excluding the hotbar) into the chest, topping up existing matching stacks first, then filling empty slots filtered for that item, and only then using unfiltered empty slots. Hold **Shift** for filtered insert (moves only items matching something already in the chest or named by an active slot filter, including empty filtered slots). Filtered insert searches the same places as the Vault stash's **De-loot** button: the main inventory and the contents of supported containers there, plus the contents of supported containers in the hotbar, offhand, and Curios. It does not move items directly from the hotbar, offhand, armor, or Curios slots, and it leaves food reserved by backpack feeding upgrades. Never triggers Flesh chest overflow eating, and stays disabled inside vaults.
 - **Optional Quark keybinds:** When Quark is installed, Quark's `sort_container` and `transfer_insert` (including Shift-modified filtered insert, modifiers, and mouse bindings) trigger these server-side actions on general storage chests without letting Quark's own sorter/transfer run. Works cleanly with or without Quark installed.
 
+### Wardrobe Full Curios Support
+
+Expands Vault Hunters' Wardrobe so the stored (right) side shows and accesses the exact same Curios slots as the player (left) side — fixing the 9-slot single-column cutoff that hid Vault Hunters Remastered's Vault Curios slots and the scroll bug that cleared right-side slots.
+
+- **All active visible Curios slots on both sides:** Displays all 16 active visible Curios slots (`charm`, `blue_trinket`, `red_trinket`, `deck`, `head`, `necklace`, `back`, `belt`, `network_grid`, `battery`, `vault_charm`, `vault_magnet`, `vault_pendant`, `vault_pet`, `vault_potion`, `vault_pouch`) in a symmetrical 2-column × 8-row side panel on both the player and stored sides, alongside the existing Armor (4), Offhand (1), and Hotbar (9) slots. Vault's retired `compass` slot is hidden when empty and shown if it still holds a legacy item. If a server config adds more than 18 visible Curios slots, both sides scroll together by repositioning slots without shifting container slot indices.
+- **Safe, transactional Curios swap:** Validates every Curios slot before mutating either inventory (checking player slot counts, Curios `isStackValid` / `canEquip` / `canUnequip`, `CurioEquipEvent` / `CurioUnequipEvent`, and Curse of Binding in survival), copies stacks before writing, and leaves out-of-range or invalid slots untouched rather than duplicating or deleting items.
+- **Native NBT compatibility & toggle-off safety:** Stores all Curios items in the Wardrobe's existing native `curiosItems` NBT map, so existing Wardrobes load unchanged and removing the mod never loses data. Can be toggled via `enableWardrobeExtraSlots` in server config (default `true`); when disabled, the Wardrobe reverts to vanilla Vault Hunters display/swap while items already stored in extra Curios slots remain saved in NBT and still drop when the Wardrobe is broken.
+
 ### Vault Term Renames (Client-Side)
 
 Client-side draw-time text replacement for Vault terminology, toggleable in **Vault Options -> Vault -> Text -> Rename Vault Terms** (enabled by default; takes effect immediately without restarting).
@@ -50,6 +58,9 @@ Server-authoritative config at `<world>/serverconfig/christiansvaulttweaks-serve
 [storage_chests]
     enableGeneralChestSort = true
     enableGeneralChestInsert = true
+
+[wardrobe]
+    enableWardrobeExtraSlots = true
 ```
 
 Client-side option in **Vault Options -> Vault -> Text -> Rename Vault Terms** (saved in Vault Hunters' client options as `christiansvaulttweaks:rename_vault_terms`, default `true`).

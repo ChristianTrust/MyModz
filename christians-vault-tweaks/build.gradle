@@ -118,6 +118,10 @@ repositories {
     flatDir {
         dir 'libs'
     }
+    maven {
+        name = 'Illusive Soulworks'
+        url = 'https://maven.theillusivec4.top/'
+    }
     // Put repositories for dependencies here
     // ForgeGradle automatically adds the Forge maven and Maven Central for you
 
@@ -137,6 +141,8 @@ dependencies {
 
     // Vault Hunters 3rd Edition Remastered 4.0.4 vault mod, compile only (provided by the pack at runtime).
     compileOnly fg.deobf("blank:the_vault-1.18.2-22.0.4-remastered:7307")
+    // Curios 5.0.9.2 (same version bundled in the pack, compile only).
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:1.18.2-5.0.9.2")
 
     // Real mod deobf dependency examples - these get remapped to your current mappings
     // compileOnly fg.deobf("mezz.jei:jei-${mc_version}:${jei_version}:api") // Adds JEI API as a compile dependency

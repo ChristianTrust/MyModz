@@ -32,7 +32,9 @@
     "PylonBuffAccessor",
     "TimedTaskMixin",
     "GodAltarTaskAccessor",
-    "VaultStorageChestContainerAccessor"
+    "VaultStorageChestContainerAccessor",
+    "WardrobeContainerGearMixin",
+    "WardrobeTileEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -52,6 +54,7 @@
     "EtchingApplicationTableScreenMixin",
     "CardBinderScreenMixin",
     "SkillAltarBuildListMixin",
-    "JeiElementPrefixParserMixin"
+    "JeiElementPrefixParserMixin",
+    "WardrobeScreenGearMixin"
   ]
 }
